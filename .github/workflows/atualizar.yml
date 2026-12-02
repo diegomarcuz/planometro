@@ -29,6 +29,19 @@ jobs:
       - name: Guardar a foto do mês
         id: foto
         run: echo "resultado=$(python etl/foto_mensal.py --dados /tmp/public/data --cache /tmp/ans)" >> "$GITHUB_OUTPUT"
+      - name: Arquivar os CSVs originais da ANS (Release do GitHub)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          MES=$(python -c "import json;print(json.load(open('/tmp/public/data/meta.json'))['igr']['ultima_competencia'])")
+          TAG="ans-$MES"
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "release $TAG já existe"; exit 0; fi
+          mkdir -p /tmp/arquivo && cd /tmp/ans
+          for f in *.csv; do gzip -9 -c "$f" > "/tmp/arquivo/$f.gz"; done
+          sha256sum *.csv > /tmp/arquivo/SHA256SUMS.txt
+          gh release create "$TAG" /tmp/arquivo/* --repo "$GITHUB_REPOSITORY" \
+            --title "Dados da ANS: $MES" \
+            --notes "Cópia dos arquivos originais baixados do portal de dados abertos da ANS (https://dadosabertos.ans.gov.br/FTP/PDA/), compactados com gzip. SHA256SUMS.txt traz a impressão digital de cada CSV original."
       - name: Commit (dispara o deploy na Vercel)
         if: steps.foto.outputs.resultado == 'nova'
         run: |
