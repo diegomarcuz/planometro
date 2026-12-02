@@ -1,0 +1,25 @@
+name: Atualizar dados da ANS
+
+# A ANS publica o IGR por volta do dia 10 de cada mês.
+# Todo dia 12 o site é reconstruído e baixa tudo de novo.
+on:
+  schedule:
+    - cron: "17 9 12 * *"
+  workflow_dispatch:
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Testar o ETL com os dados atuais
+        run: python etl/build_data.py --out /tmp/data --cache /tmp/cache
+      - name: Disparar novo deploy na Vercel
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "Configure o secret VERCEL_DEPLOY_HOOK"; exit 1; fi
+          curl -fsS -X POST "$HOOK"

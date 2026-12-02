@@ -1,0 +1,4 @@
+.cache/
+public/data/
+__pycache__/
+.vercel
