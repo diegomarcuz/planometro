@@ -49,9 +49,21 @@ def senha_derivada(finalidade):
     return hmac.new(base.encode(), f"planometro:{finalidade}".encode(), hashlib.sha256).hexdigest()
 
 
+def verificador_scram(senha):
+    """Hash SCRAM-SHA-256 no formato do Postgres: o banco nunca recebe a senha em texto puro."""
+    import base64, hashlib, hmac as _h
+    sal = _h.new(senha.encode(), b"planometro:sal", hashlib.sha256).digest()[:16]
+    it = 4096
+    salgada = hashlib.pbkdf2_hmac("sha256", senha.encode(), sal, it)
+    cliente = _h.new(salgada, b"Client Key", hashlib.sha256).digest()
+    servidor = _h.new(salgada, b"Server Key", hashlib.sha256).digest()
+    b = lambda x: base64.b64encode(x).decode()
+    return f"SCRAM-SHA-256${it}:{b(sal)}${b(hashlib.sha256(cliente).digest())}:{b(servidor)}"
+
+
 def garantir_papel_formulario(con):
     """Cria/atualiza o usuário `formulario`, que só pode chamar registrar_reporte()."""
-    senha = senha_derivada("formulario")
+    senha = verificador_scram(senha_derivada("formulario"))
     with con.cursor() as cur:
         cur.execute("SELECT 1 FROM pg_roles WHERE rolname = 'formulario'")
         verbo = "ALTER" if cur.fetchone() else "CREATE"

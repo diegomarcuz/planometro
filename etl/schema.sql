@@ -145,3 +145,6 @@ BEGIN
     END IF;
 END
 $$;
+
+-- Envios de teste automatizado usam o prefixo TESTE-SEGURANCA e são descartados a cada carga.
+DELETE FROM reportes WHERE mensagem LIKE 'TESTE-SEGURANCA%';

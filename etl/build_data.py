@@ -292,6 +292,9 @@ def main():
         ano_fim = int(ultima_arquivo[:4])
         nip_carregado = carregar_nip(args.cache, [ano_fim - 1, ano_fim])
     info_banco = None
+    if args.banco and os.environ.get("VERCEL_ENV", "production") != "production":
+        print("deploy de preview: não toca no banco de produção; site montado direto dos CSVs", file=sys.stderr)
+        args.banco = False
     if args.banco:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         vigente = gravar_e_ler_banco(args.cache, cadop, idss, reajuste,

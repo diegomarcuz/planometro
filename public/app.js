@@ -351,7 +351,7 @@ async function comoReclamar() {
 async function reportar() {
   const q = new URLSearchParams(location.search);
   const registro = /^\d{6}$/.test(q.get("registro") || "") ? q.get("registro") : "";
-  const pagina = /^\/[\w\-/]*$/.test(q.get("pagina") || "") ? q.get("pagina").slice(0, 200) : "";
+  const pagina = /^\/(?!\/)[\w\-/]*$/.test(q.get("pagina") || "") ? q.get("pagina").slice(0, 200) : "";
   let nomeOp = "";
   if (registro) { try { nomeOp = (await dados(`op/${registro}.json`)).nome; } catch { /* sem nome */ } }
   main.innerHTML = `<article class="texto">

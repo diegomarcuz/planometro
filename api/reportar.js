@@ -38,6 +38,7 @@ const texto = (v, max) => (typeof v === "string" ? v.normalize("NFC").replace(/[
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") { res.setHeader("Allow", "POST"); return responder(res, 405, { erro: "Método não permitido." }); }
+  if (process.env.VERCEL_ENV !== "production") return responder(res, 503, { erro: "Formulário disponível só no site oficial." });
   if (!origemPermitida(req)) return responder(res, 403, { erro: "Envio não permitido." });
   if (!String(req.headers["content-type"] || "").startsWith("application/json")) return responder(res, 415, { erro: "Formato inválido." });
 
@@ -54,7 +55,7 @@ module.exports = async (req, res) => {
   const mensagem = texto(b.mensagem, 2000);
   const valido = TIPOS.has(tipo)
     && (registro === "" || /^\d{6}$/.test(registro))
-    && pagina.length <= 200 && (pagina === "" || /^\/[\w\-/]*$/.test(pagina))
+    && pagina.length <= 200 && (pagina === "" || /^\/(?!\/)[\w\-/]*$/.test(pagina))
     && mensagem.length >= 10 && mensagem.length <= 2000;
   if (!valido) return responder(res, 400, { erro: "Confira os campos: escolha um tipo e escreva entre 10 e 2.000 caracteres." });
 
