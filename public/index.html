@@ -3,33 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Planômetro — como está o seu plano de saúde</title>
-<meta name="description" content="Reclamações, nota da ANS e desempenho de todas as operadoras de plano de saúde do Brasil. Só dado oficial e público.">
-<meta property="og:title" content="Planômetro — como está o seu plano de saúde">
-<meta property="og:description" content="Compare operadoras de plano de saúde com dados oficiais da ANS: reclamações, nota e o que mais dá problema.">
+<!--meta:start-->
+<title>Planômetro: como está o seu plano de saúde</title>
+<meta name="description" content="Reclamações, nota da ANS e reajuste das operadoras de planos de saúde do Brasil. Só dado oficial e público.">
+<!--meta:end-->
 <meta name="theme-color" content="#0E3B43">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='13' y='3' width='6' height='20' rx='3' fill='%230E3B43'/%3E%3Ccircle cx='16' cy='24' r='6' fill='%23D8473A'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
+<script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
 <header class="topo">
-  <a class="marca" href="#/" aria-label="Planômetro, início">
+  <a class="marca" href="/" aria-label="Planômetro, início">
     <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="13" y="3" width="6" height="20" rx="3"/><circle cx="16" cy="24" r="6"/></svg>
     Planômetro
   </a>
   <nav>
-    <a href="#/">Operadoras</a>
-    <a href="#/comparar">Comparar</a>
-    <a href="#/sobre">Como funciona</a>
+    <a href="/">Operadoras</a>
+    <a href="/comparar">Comparar</a>
+    <a href="/como-reclamar">Como reclamar</a>
+    <a href="/metodologia">Metodologia</a>
+    <a href="/sobre">Sobre</a>
   </nav>
 </header>
 <main id="conteudo" tabindex="-1"><p class="carregando">Carregando dados da ANS…</p></main>
 <footer class="rodape">
-  <p>Todos os números vêm dos dados abertos da <a href="https://dadosabertos.ans.gov.br/FTP/PDA/" rel="noopener">ANS (Agência Nacional de Saúde Suplementar)</a>. Projeto independente, sem vínculo com nenhuma operadora, partido ou empresa.</p>
+  <p>Todos os números vêm dos dados abertos da <a href="https://dadosabertos.ans.gov.br/FTP/PDA/" rel="noopener">ANS (Agência Nacional de Saúde Suplementar)</a>. Projeto independente, sem vínculo com nenhuma operadora, partido ou empresa. <a href="/sobre">Sobre o projeto</a>.</p>
   <p id="atualizacao"></p>
 </footer>
 <script src="/app.js" type="module"></script>

@@ -1,13 +1,20 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "python3 --version",
-  "buildCommand": "python3 etl/build_data.py --out public/data --cache /tmp/ans-cache",
+  "installCommand": "python3 -m pip install --quiet pillow || python3 -m pip install --quiet --break-system-packages pillow || echo 'sem pillow: sem imagens de previa'",
+  "buildCommand": "python3 etl/build_data.py --out public/data --cache /tmp/ans-cache && python3 etl/build_pages.py && python3 etl/checar.py",
   "outputDirectory": "public",
+  "rewrites": [
+    { "source": "/comparar", "destination": "/index.html" },
+    { "source": "/comparar/:path*", "destination": "/index.html" },
+    { "source": "/metodologia", "destination": "/index.html" },
+    { "source": "/como-funciona", "destination": "/index.html" },
+    { "source": "/sobre", "destination": "/index.html" },
+    { "source": "/como-reclamar", "destination": "/index.html" },
+    { "source": "/operadora/:r", "destination": "/index.html" }
+  ],
   "headers": [
-    {
-      "source": "/data/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600, stale-while-revalidate=86400" }]
-    }
+    { "source": "/data/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600, stale-while-revalidate=86400" }] },
+    { "source": "/og/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }] }
   ]
 }

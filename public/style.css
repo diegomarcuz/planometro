@@ -144,3 +144,22 @@ select, .filtros input { font: 16px var(--fonte-texto); color: var(--tinta); pad
 @media (prefers-reduced-motion: no-preference) {
   .veredito .ponto { transition: left 900ms cubic-bezier(.2,.8,.2,1); }
 }
+
+/* ---------- adições v2 ---------- */
+.topo nav { flex-wrap: wrap; row-gap: 6px; }
+.aviso { display: inline-block; font-size: 13px; font-weight: 700; color: #7A5200; background: #FDF1D6; border-radius: 6px; padding: 1px 8px; margin: 4px 6px 0 0; }
+.alerta { background: #FDF1D6; color: #5C3D00; border-radius: var(--raio); padding: 12px 16px; margin-top: 16px; }
+.sugestoes a > span { display: grid; }
+.sugestoes .local { font-size: 13px; }
+.sugestoes li.sem { padding: 12px 16px; color: var(--tinta-2); }
+.texto ul, .texto ol { padding-left: 1.2em; }
+.texto li { margin-bottom: 10px; max-width: 68ch; overflow-wrap: anywhere; }
+.passos { list-style: decimal; }
+.passos li::marker { font: 800 20px var(--fonte-titulo); color: var(--tinta); }
+.passos h3 { margin: 22px 0 4px; }
+.tabela-rolar { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.tabela-simples { border-collapse: collapse; margin-top: 16px; font-variant-numeric: tabular-nums; min-width: 560px; }
+.tabela-simples th, .tabela-simples td { padding: 9px 12px; border-bottom: 1px solid var(--linha); text-align: right; font-size: 15px; }
+.tabela-simples thead th { font-size: 13px; color: var(--tinta-2); font-weight: 700; vertical-align: bottom; }
+.tabela-simples th[scope="row"] { text-align: left; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--tinta); color: #fff; padding: 12px 18px; border-radius: 10px; margin: 0; z-index: 20; }
