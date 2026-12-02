@@ -277,7 +277,7 @@ def main():
 
     meta = {
         "gerado_em": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "igr": {"ultima_competencia": ultima, "janela12": [janela12[0], janela12[-1]], "atualizado_ans": igr_atualizado},
+        "igr": {"ultima_competencia": ultima, "competencia_beneficiarios": max((s[ultima]["cb"] or "") for s in igr.values() if ultima in s) or None, "janela12": [janela12[0], janela12[-1]], "atualizado_ans": igr_atualizado},
         "nip": {"meses": [nip_meses[0], nip_meses[-1]] if nip_meses else None, "janela12": [nip_janela[0], nip_janela[-1]] if nip_janela else None},
         "idss": {"ultimo_ano": max((h["ano"] for v in idss.values() for h in v), default=None)},
         "total_operadoras": len(lista),

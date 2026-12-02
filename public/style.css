@@ -131,7 +131,7 @@ select, .filtros input { font: 16px var(--fonte-texto); color: var(--tinta); pad
 .tabela-duelo td.melhor::after { content: " ✓"; color: var(--menta); }
 
 .sobre p, .sobre li { max-width: 68ch; }
-.sobre li { margin-bottom: 8px; }
+.sobre li { margin-bottom: 8px; overflow-wrap: anywhere; }
 .rodape { margin-top: 72px; padding-top: 20px; padding-bottom: 40px; border-top: 1px solid var(--linha); font-size: 14px; color: var(--tinta-2); }
 
 @media (max-width: 620px) {

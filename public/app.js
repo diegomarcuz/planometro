@@ -96,7 +96,7 @@ async function inicio() {
     </section>
 
     <div class="fatos">
-      <div><strong>${milhoes(meta.total_beneficiarios)}</strong><span>beneficiários de planos médicos (${mes(ultimo.c)})</span></div>
+      <div><strong>${milhoes(meta.total_beneficiarios)}</strong><span>beneficiários de planos médicos (${mes(meta.igr.competencia_beneficiarios)})</span></div>
       <div><strong>${int(ultimo.rec)}</strong><span>reclamações na ANS em ${mes(ultimo.c)}</span></div>
       <div><strong>${um(setor.igr12)}</strong><span>reclamações por 100 mil beneficiários, média do setor nos últimos 12 meses</span></div>
     </div>
