@@ -1,0 +1,38 @@
+{
+  "competencia": "2026-10",
+  "gerado_em": "2026-12-02T22:58:30+00:00",
+  "atualizado_ans": "2026-11-09",
+  "fontes": {
+    "igr": "https://dadosabertos.ans.gov.br/FTP/PDA/IGR/IGR_versao_2023/pda-023-igr.csv",
+    "cadop": "https://dadosabertos.ans.gov.br/FTP/PDA/operadoras_de_plano_de_saude_ativas/Relatorio_cadop.csv",
+    "idss": "https://dadosabertos.ans.gov.br/FTP/PDA/historico_idss-020/pda-020-historico-idss-2016_2025.csv",
+    "nip": "https://dadosabertos.ans.gov.br/FTP/PDA/demandas_dos_consumidores_nip/pda-013-demandas_dos_consumidores_nip-{ano}.csv",
+    "reajuste": "https://dadosabertos.ans.gov.br/FTP/PDA/percentuais_de_reajuste_de_agrupamento-055/pda-055-Percentuais_de_Reajuste_de_Agrupamento.csv"
+  },
+  "arquivos_brutos": {
+    "Relatorio_cadop.csv": {
+      "sha256": "f644da011c176aed5949dfb0177c2f3c14475931721d7bfde87019510a88cb79",
+      "bytes": 344850
+    },
+    "pda-013-demandas_dos_consumidores_nip-2025.csv": {
+      "sha256": "dc2f1beba64d6f1826a1591c697cf38fe864b9eb94352bc675f99bbd7c5ec9d5",
+      "bytes": 173226969
+    },
+    "pda-013-demandas_dos_consumidores_nip-2026.csv": {
+      "sha256": "fb84b18d082df76acd1c25dd89bb9bc3c26b59565a54d546d24ec3e4c6721fc0",
+      "bytes": 162444822
+    },
+    "pda-020-historico-idss-2016_2025.csv": {
+      "sha256": "553af8a870988b06d5b581e8966b79d4b29e223a8f684bf8e21bfc191c96526a",
+      "bytes": 793151
+    },
+    "pda-023-igr.csv": {
+      "sha256": "202904e4afb76294e8d25d5c0ce4c08b38d6edf84d9351311db57e0eed50633f",
+      "bytes": 17558537
+    },
+    "pda-055-Percentuais_de_Reajuste_de_Agrupamento.csv": {
+      "sha256": "3bba6a6dcc66627184df367757c3048219deb4d96019f494933a5dae8421954c",
+      "bytes": 608033
+    }
+  }
+}
