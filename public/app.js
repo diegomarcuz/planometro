@@ -312,6 +312,9 @@ async function metodologia() {
     </ul>
     <h2>Fontes</h2>
     <ul>${Object.entries(meta.fontes).map(([, u]) => `<li><a href="${esc(u.replace("{ano}", meta.igr.ultima_competencia.slice(0, 4)))}" rel="noopener">${esc(u.split("/").slice(-2).join("/").replace("{ano}", "ANO"))}</a></li>`).join("")}</ul>
+    <h2>Atualização e histórico</h2>
+    <p>Um robô baixa os arquivos da ANS nos dias 12 e 20 de cada mês, refaz e confere todas as contas e, quando há mês novo, reconstrói o site. Se alguma conferência falhar, o site continua com a versão anterior.</p>
+    <p>A cada mês novo, os números publicados ficam guardados na pasta <code>historico/</code> do repositório, junto com a impressão digital (SHA-256) dos arquivos da ANS usados. Assim dá para provar o que o site mostrava em cada mês, mesmo se a ANS mudar os dados depois.</p>
     <p>Dados deste site gerados em ${new Date(meta.gerado_em).toLocaleDateString("pt-BR")}, direto do portal de dados abertos da ANS.</p>
   </article>`;
 }

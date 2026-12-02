@@ -199,7 +199,7 @@ def mes(c):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--public", default="public")
-    ap.add_argument("--site", default=os.environ.get("SITE_URL", "https://planometro-br.vercel.app"))
+    ap.add_argument("--site", default=os.environ.get("SITE_URL", "https://planometro.vercel.app"))
     ap.add_argument("--cache", default="/tmp/planometro-fontes")
     args = ap.parse_args()
     pub, site = args.public, args.site.rstrip("/")

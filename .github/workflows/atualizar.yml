@@ -1,25 +1,39 @@
 name: Atualizar dados da ANS
 
-# A ANS publica o IGR por volta do dia 10 de cada mês.
-# Todo dia 12 o site é reconstruído e baixa tudo de novo.
+# A ANS publica o IGR do mês por volta do dia 10.
+# Este robô roda nos dias 12 e 20: baixa tudo, confere as contas e,
+# se houver mês novo, guarda a foto em historico/ e faz commit.
+# O commit dispara um novo deploy na Vercel, que reconstrói o site.
 on:
   schedule:
-    - cron: "17 9 12 * *"
+    - cron: "47 13 12,20 * *"   # 10h47 em Brasília
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
-  rebuild:
+  atualizar:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Testar o ETL com os dados atuais
-        run: python etl/build_data.py --out /tmp/data --cache /tmp/cache
-      - name: Disparar novo deploy na Vercel
-        env:
-          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+      - name: Baixar e processar os dados da ANS
         run: |
-          if [ -z "$HOOK" ]; then echo "Configure o secret VERCEL_DEPLOY_HOOK"; exit 1; fi
-          curl -fsS -X POST "$HOOK"
+          mkdir -p /tmp/public && cp public/*.html /tmp/public/
+          python etl/build_data.py --out /tmp/public/data --cache /tmp/ans
+      - name: Conferir contas e dados pessoais
+        run: python etl/checar.py --public /tmp/public
+      - name: Guardar a foto do mês
+        id: foto
+        run: echo "resultado=$(python etl/foto_mensal.py --dados /tmp/public/data --cache /tmp/ans)" >> "$GITHUB_OUTPUT"
+      - name: Commit (dispara o deploy na Vercel)
+        if: steps.foto.outputs.resultado == 'nova'
+        run: |
+          git config user.name "planometro-robo"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add historico
+          git commit -m "Dados da ANS: $(ls historico | sort | tail -1)"
+          git push
