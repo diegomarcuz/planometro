@@ -1,20 +1,106 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "python3 -m pip install --quiet pillow || python3 -m pip install --quiet --break-system-packages pillow || echo 'sem pillow: sem imagens de previa'",
-  "buildCommand": "python3 etl/build_data.py --out public/data --cache /tmp/ans-cache && python3 etl/build_pages.py && python3 etl/checar.py",
+  "installCommand": "npm ci --no-audit --no-fund && (python3 -m pip install --quiet -r requirements.txt || python3 -m pip install --quiet --break-system-packages -r requirements.txt)",
+  "buildCommand": "python3 etl/build_data.py --banco --out public/data --cache /tmp/ans-cache && python3 etl/build_pages.py && python3 etl/checar.py",
   "outputDirectory": "public",
   "rewrites": [
-    { "source": "/comparar", "destination": "/index.html" },
-    { "source": "/comparar/:path*", "destination": "/index.html" },
-    { "source": "/metodologia", "destination": "/index.html" },
-    { "source": "/como-funciona", "destination": "/index.html" },
-    { "source": "/sobre", "destination": "/index.html" },
-    { "source": "/como-reclamar", "destination": "/index.html" },
-    { "source": "/operadora/:r", "destination": "/index.html" }
+    {
+      "source": "/comparar",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/comparar/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/metodologia",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/como-funciona",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/sobre",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/como-reclamar",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/operadora/:r",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/reportar",
+      "destination": "/index.html"
+    }
   ],
   "headers": [
-    { "source": "/data/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600, stale-while-revalidate=86400" }] },
-    { "source": "/og/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }] }
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains; preload"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin"
+        }
+      ]
+    },
+    {
+      "source": "/data/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/og/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
+        }
+      ]
+    },
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    }
+  ],
+  "regions": [
+    "gru1"
   ]
 }

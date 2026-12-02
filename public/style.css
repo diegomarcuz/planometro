@@ -163,3 +163,15 @@ select, .filtros input { font: 16px var(--fonte-texto); color: var(--tinta); pad
 .tabela-simples thead th { font-size: 13px; color: var(--tinta-2); font-weight: 700; vertical-align: bottom; }
 .tabela-simples th[scope="row"] { text-align: left; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--tinta); color: #fff; padding: 12px 18px; border-radius: 10px; margin: 0; z-index: 20; }
+
+/* ---------- formulário ---------- */
+.formulario { display: grid; gap: 8px; max-width: 620px; margin-top: 8px; }
+.formulario label { font-weight: 700; margin-top: 10px; }
+.formulario select, .formulario textarea { font: 16px var(--fonte-texto); color: var(--tinta); padding: 11px 12px; border: 1px solid #A9BAB7; border-radius: 8px; background: var(--branco); width: 100%; }
+.formulario textarea { resize: vertical; min-height: 140px; }
+.formulario .botao { justify-self: start; margin-top: 8px; }
+.formulario .botao:disabled { opacity: .6; cursor: wait; }
+.isca { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.erro { color: #A3261B; font-weight: 700; margin: 4px 0; }
+.sucesso { background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio); padding: 20px 22px; margin-top: 12px; max-width: 620px; }
+.sucesso h2 { margin-top: 0; }

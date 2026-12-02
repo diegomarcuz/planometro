@@ -195,6 +195,72 @@ def carregar_nip(cache, anos):
     return por_mes, assuntos, ufs, resol, sorted(meses)
 
 
+# ---------------------------------------------------------------- banco
+def linhas_igr_todas(cache):
+    """Todas as linhas do IGR (todas as coberturas), para guardar no banco como a ANS publicou."""
+    for row in ler_csv(baixar(FONTES["igr"], cache)):
+        comp = limpa(row.get("COMPETENCIA"))
+        if not comp:
+            continue
+        yield (reg(row.get("REGISTRO_OPERADORA")), comp, limpa(row.get("COBERTURA")) or "",
+               limpa(row.get("RAZAO_SOCIAL")), limpa(row.get("PORTE_OPERADORA")), num(row.get("IGR")),
+               num(row.get("QTD_RECLAMACOES")), num(row.get("QTD_BENEFICIARIOS")),
+               limpa(row.get("COMPETENCIA_BENEFICIARIO")), limpa(row.get("DT_ATUALIZACAO")))
+
+
+def arquivos_brutos(cache):
+    import hashlib
+    out = {}
+    for nome in sorted(os.listdir(cache)):
+        caminho = os.path.join(cache, nome)
+        if os.path.isfile(caminho) and nome.endswith(".csv"):
+            h = hashlib.sha256()
+            with open(caminho, "rb") as f:
+                for bloco in iter(lambda: f.read(1 << 20), b""):
+                    h.update(bloco)
+            out[nome] = {"sha256": h.hexdigest(), "bytes": os.path.getsize(caminho)}
+    return out
+
+
+def gravar_e_ler_banco(cache, cadop, idss, reajuste, nip):
+    """Grava a carga no banco (versionada) e devolve o que vale hoje, lido do próprio banco."""
+    import banco
+    por_mes, nip_ass, nip_uf, nip_resp, nip_meses = nip
+    con = banco.conectar()
+    banco.aplicar_schema(con)
+    carga = banco.iniciar_carga(con, os.environ.get("ORIGEM_CARGA") or ("vercel-" + os.environ.get("VERCEL_ENV", "local")), arquivos_brutos(cache))
+    try:
+        resumo = {}
+        resumo["operadoras"] = banco.versionar(con, "operadoras", [
+            (r, c["cnpj"], c["razao"], c["fantasia"], c["modalidade"], c["cidade"], c["uf"], c["registro_ans_desde"])
+            for r, c in cadop.items()], carga)
+        resumo["igr"] = banco.versionar(con, "igr", linhas_igr_todas(cache), carga)
+        resumo["idss"] = banco.versionar(con, "idss", [
+            (r, h["ano"], h["base"], h["idss"]) for r, hs in idss.items() for h in hs], carga)
+        resumo["reajuste"] = banco.versionar(con, "reajuste", [
+            (r, x["ciclo"], x["tipo"] or "", x["unico"], x["ambulatorial"], x["hosp_sem_obst"], x["hosp_com_obst"],
+             x["contratos"], x["beneficiarios"]) for r, xs in reajuste.items() for x in xs], carga)
+        if nip_meses:
+            linhas = []
+            for dim, fonte in (("assunto", nip_ass), ("uf", nip_uf), ("resposta", nip_resp)):
+                for r, meses in fonte.items():
+                    for mes, cont in meses.items():
+                        for valor, n in cont.items():
+                            linhas.append((r, mes, dim, valor, n))
+            resumo["nip"] = banco.versionar(con, "nip", linhas, carga, escopo=("mes", nip_meses))
+        vigente = banco.ler_vigente(con)
+        competencia = max((c for s in vigente["igr"][0].values() for c in s), default=None)
+        banco.concluir_carga(con, carga, competencia, resumo)
+        vigente["carga"] = {**(vigente["carga"] or {}), "id": carga, "resumo": resumo}
+        print(f"carga {carga} gravada no banco: {json.dumps(resumo)}", file=sys.stderr)
+        return vigente
+    except Exception as e:
+        banco.falhar_carga(con, carga, e)
+        raise
+    finally:
+        con.close()
+
+
 # ---------------------------------------------------------------- contas
 def taxa_janela(serie_meses, janela, minimo):
     """Reclamações ÷ beneficiários × 100 mil, somando os meses da janela que existem."""
@@ -211,6 +277,7 @@ def main():
     ap.add_argument("--out", default="public/data")
     ap.add_argument("--cache", default=".cache")
     ap.add_argument("--sem-nip", action="store_true", help="pula a base NIP (testes rápidos)")
+    ap.add_argument("--banco", action="store_true", help="grava no banco e monta o site a partir dele")
     args = ap.parse_args()
     os.makedirs(os.path.join(args.out, "op"), exist_ok=True)
 
@@ -218,6 +285,23 @@ def main():
     igr, nomes, portes, igr_atualizado = carregar_igr(args.cache)
     idss = carregar_idss(args.cache)
     reajuste = carregar_reajuste(args.cache)
+
+    nip_carregado = None
+    if not args.sem_nip:
+        ultima_arquivo = max(c for s_ in igr.values() for c in s_)
+        ano_fim = int(ultima_arquivo[:4])
+        nip_carregado = carregar_nip(args.cache, [ano_fim - 1, ano_fim])
+    info_banco = None
+    if args.banco:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        vigente = gravar_e_ler_banco(args.cache, cadop, idss, reajuste,
+                                     nip_carregado or ({}, {}, {}, {}, []))
+        cadop = vigente["cadop"]
+        igr, nomes, portes, igr_atualizado = vigente["igr"]
+        idss, reajuste = vigente["idss"], vigente["reajuste"]
+        if nip_carregado:
+            nip_carregado = vigente["nip"]
+        info_banco = vigente["carga"]
 
     todas_comp = sorted({c for s in igr.values() for c in s})
     ultima = todas_comp[-1]
@@ -228,9 +312,8 @@ def main():
     reaj_ciclo_atual = max((x["ciclo"] for v in reajuste.values() for x in v), default=None)
 
     nip_meses = []
-    if not args.sem_nip:
-        ano_fim = int(ultima[:4])
-        nip_por_mes, nip_ass, nip_uf, nip_resp, nip_meses = carregar_nip(args.cache, [ano_fim - 1, ano_fim])
+    if nip_carregado:
+        nip_por_mes, nip_ass, nip_uf, nip_resp, nip_meses = nip_carregado
     nip_janela = nip_meses[-12:]
 
     lista, detalhes = [], {}
@@ -356,6 +439,7 @@ def main():
         "total_operadoras": len(lista),
         "total_beneficiarios": sum(x["ben"] or 0 for x in lista),
         "fontes": FONTES,
+        "banco": info_banco,
     }
 
     def salvar(nome, obj):

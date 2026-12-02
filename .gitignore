@@ -2,3 +2,8 @@
 public/data/
 __pycache__/
 .vercel
+node_modules/
+public/og/
+public/operadora/
+public/sitemap.xml
+public/robots.txt

@@ -192,6 +192,7 @@ async function operadora(r) {
           <button class="botao sec" id="compartilhar">Compartilhar</button>
           <a class="botao sec" href="/como-reclamar">Como reclamar na ANS</a>
         </div>
+        <p class="nota" style="margin-top:14px"><a href="/reportar?registro=${o.r}&pagina=/operadora/${o.r}">Achou algum erro nesta página? Avise</a></p>
       </section>
 
       <h2>Reclamações mês a mês</h2>
@@ -329,7 +330,7 @@ async function sobre() {
     <h2>Código aberto</h2>
     <p>Todo o código que baixa os dados, faz as contas e monta o site vai ficar aberto, para qualquer pessoa conferir como cada número foi calculado. A <a href="/metodologia">metodologia</a> explica cada conta.</p>
     <h2>Achou um erro?</h2>
-    <p>Os números podem ser conferidos nas fontes oficiais listadas na <a href="/metodologia">metodologia</a>. Se algo não bater, avise pelo canal de contato do projeto.</p>
+    <p>Os números podem ser conferidos nas fontes oficiais listadas na <a href="/metodologia">metodologia</a>. Se algo não bater, <a href="/reportar">use o formulário de reportar erro</a>. Não pedimos nenhum dado pessoal.</p>
   </article>`;
 }
 
@@ -345,6 +346,58 @@ async function comoReclamar() {
     <p><a class="botao" href="https://www.gov.br/ans/pt-br/canais_atendimento/canais-de-atendimento-ao-consumidor" rel="noopener">Abrir os canais da ANS</a></p>
     <p class="nota">O Planômetro não registra reclamações nem fala em nome da ANS. Confira prazos e regras no site oficial.</p>
   </article>`;
+}
+
+async function reportar() {
+  const q = new URLSearchParams(location.search);
+  const registro = /^\d{6}$/.test(q.get("registro") || "") ? q.get("registro") : "";
+  const pagina = /^\/[\w\-/]*$/.test(q.get("pagina") || "") ? q.get("pagina").slice(0, 200) : "";
+  let nomeOp = "";
+  if (registro) { try { nomeOp = (await dados(`op/${registro}.json`)).nome; } catch { /* sem nome */ } }
+  main.innerHTML = `<article class="texto">
+    <section class="hero"><h1>Reportar um erro</h1><p>Viu um número estranho, uma operadora faltando ou algo que não funciona? Conte aqui. Cada relato é conferido contra os dados da ANS.</p></section>
+    <form id="form-reporte" class="formulario" novalidate>
+      ${nomeOp ? `<p class="sub">Sobre: <strong>${esc(nomeOp)}</strong></p>` : ""}
+      <label for="f-tipo">O que aconteceu?</label>
+      <select id="f-tipo" name="tipo" required>
+        <option value="">Escolha uma opção</option>
+        <option value="numero_errado">Um número parece errado</option>
+        <option value="operadora_faltando">Falta uma operadora</option>
+        <option value="nome_errado">Nome ou dado de cadastro errado</option>
+        <option value="site_com_problema">O site não está funcionando direito</option>
+        <option value="sugestao">Sugestão</option>
+        <option value="outro">Outro</option>
+      </select>
+      <label for="f-msg">Explique o que você viu</label>
+      <textarea id="f-msg" name="mensagem" rows="6" minlength="10" maxlength="2000" required placeholder="Ex.: na página da operadora X, o número de beneficiários está diferente do que aparece no site da ANS."></textarea>
+      <p class="nota"><span id="f-cont">0</span> de 2.000 caracteres</p>
+      <div class="isca" aria-hidden="true"><label for="f-site">Não preencha este campo</label><input id="f-site" name="site" tabindex="-1" autocomplete="off"></div>
+      <p class="nota">Não pedimos nome, e-mail nem telefone, e não guardamos seu IP. Por isso não conseguimos responder individualmente. Não escreva dados pessoais no texto.</p>
+      <p id="f-erro" class="erro" role="alert" hidden></p>
+      <button class="botao" type="submit" id="f-enviar">Enviar relato</button>
+    </form>
+    <div id="f-ok" class="sucesso" role="status" hidden><h2>Relato enviado</h2><p>Obrigado. Vamos conferir com os dados da ANS e corrigir o que estiver errado.</p><p><a href="${pagina || "/"}">Voltar</a></p></div>
+  </article>`;
+  const inicioEm = Date.now();
+  const form = $("#form-reporte"), erro = $("#f-erro"), msg = $("#f-msg");
+  msg.addEventListener("input", () => { $("#f-cont").textContent = nf.format(msg.value.length); erro.hidden = true; });
+  $("#f-tipo").addEventListener("change", () => { erro.hidden = true; });
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const tipo = $("#f-tipo").value, mensagem = msg.value.trim();
+    if (!tipo) { erro.textContent = "Escolha o que aconteceu."; erro.hidden = false; $("#f-tipo").focus(); return; }
+    if (mensagem.length < 10) { erro.textContent = "Escreva pelo menos 10 caracteres explicando o que você viu."; erro.hidden = false; msg.focus(); return; }
+    const botao = $("#f-enviar"); botao.disabled = true; botao.textContent = "Enviando…";
+    try {
+      const r = await fetch("/api/reportar", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tipo, mensagem, registro, pagina, site: $("#f-site").value, t: Date.now() - inicioEm }) });
+      const corpo = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(corpo.erro || "Não deu para enviar agora. Tente de novo em alguns minutos.");
+      form.hidden = true; $("#f-ok").hidden = false; $("#f-ok").focus?.();
+    } catch (err) {
+      erro.textContent = err.message; erro.hidden = false; botao.disabled = false; botao.textContent = "Enviar relato";
+    }
+  });
 }
 
 // ---------------------------------------------------------------- compartilhar
@@ -364,16 +417,16 @@ function alertaBreve(msg) {
 
 // ---------------------------------------------------------------- rotas
 function navegar(caminho) {
-  if (caminho !== location.pathname) history.pushState(null, "", caminho);
+  if (caminho !== location.pathname + location.search) history.pushState(null, "", caminho);
   rota();
 }
 document.addEventListener("click", e => {
   const a = e.target.closest("a[href^='/']");
   if (!a || a.target || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
   const url = new URL(a.href);
-  if (url.pathname.startsWith("/data/") || url.pathname.startsWith("/og/")) return;
+  if (url.pathname.startsWith("/data/") || url.pathname.startsWith("/og/") || url.pathname.startsWith("/api/")) return;
   e.preventDefault();
-  navegar(url.pathname);
+  navegar(url.pathname + url.search);
 });
 async function rota() {
   if (location.hash.startsWith("#/")) {  // links antigos com #
@@ -388,6 +441,7 @@ async function rota() {
     else if (p === "metodologia" || p === "como-funciona") await metodologia();
     else if (p === "sobre") await sobre();
     else if (p === "como-reclamar") await comoReclamar();
+    else if (p === "reportar") await reportar();
     else await inicio();
   } catch (e) {
     console.error(e);
