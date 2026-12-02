@@ -66,9 +66,13 @@ def garantir_papel_formulario(con):
     senha = verificador_scram(senha_derivada("formulario"))
     with con.cursor() as cur:
         cur.execute("SELECT 1 FROM pg_roles WHERE rolname = 'formulario'")
-        verbo = "ALTER" if cur.fetchone() else "CREATE"
-        cur.execute(sql.SQL(verbo + " ROLE formulario WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE "
-                            "NOINHERIT CONNECTION LIMIT 20 PASSWORD {}").format(sql.Literal(senha)))
+        if cur.fetchone():
+            # ALTER não pode citar SUPERUSER (exige superusuário); o papel já nasceu NOSUPERUSER.
+            cur.execute(sql.SQL("ALTER ROLE formulario WITH LOGIN NOCREATEDB NOCREATEROLE "
+                                "NOINHERIT CONNECTION LIMIT 20 PASSWORD {}").format(sql.Literal(senha)))
+        else:
+            cur.execute(sql.SQL("CREATE ROLE formulario WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE "
+                                "NOINHERIT CONNECTION LIMIT 20 PASSWORD {}").format(sql.Literal(senha)))
         cur.execute("ALTER ROLE formulario SET statement_timeout = '5s'")
     con.commit()
 
