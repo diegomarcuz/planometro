@@ -50,3 +50,11 @@ python3 -m http.server -d public 8000
 - Os dados são por operadora, não por hospital, produto ou rede credenciada.
 - Só entram reclamações registradas na ANS.
 - Planos exclusivamente odontológicos ficam de fora por enquanto.
+
+## Contribuir
+
+Contribuições são bem-vindas por fork + Pull Request. Veja [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Licença
+
+Código sob a licença [MIT](LICENSE). Os dados são públicos e pertencem à ANS (Agência Nacional de Saúde Suplementar).
