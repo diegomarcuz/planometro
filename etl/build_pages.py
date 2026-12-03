@@ -225,7 +225,7 @@ def main():
     open(os.path.join(pub, "index.html"), "w", encoding="utf-8").write(trocar_meta(template, meta_html(
         "Planômetro: como está o seu plano de saúde",
         f"Reclamações, nota da ANS e reajuste das {meta['total_operadoras']} operadoras de planos médicos do Brasil. Só dado oficial e público.",
-        f"{site}/", f"{site}/og/inicio.png")))
+        f"{site}/", f"{site}/og/inicio.png?v={meta['igr']['ultima_competencia']}")))
 
     urls = [f"{site}/", f"{site}/metodologia", f"{site}/sobre", f"{site}/como-reclamar", f"{site}/comparar"]
     for op in ops:
@@ -237,10 +237,10 @@ def main():
                     f"{rotulo}. Dados oficiais da ANS até {comp}.")
         else:
             desc = f"Reclamações, nota e reajuste da {op['nome']} com dados oficiais da ANS até {comp}."
-        imagem = f"{site}/og/inicio.png"
+        imagem = f"{site}/og/inicio.png?v={meta['igr']['ultima_competencia']}"
         if fonte:
             card_operadora(fonte, op, media, periodo, site).save(os.path.join(pub, "og", f"{r}.png"), optimize=True)
-            imagem = f"{site}/og/{r}.png"
+            imagem = f"{site}/og/{r}.png?v={meta['igr']['ultima_competencia']}"  # mês novo = endereço novo, o WhatsApp não reaproveita a imagem velha
         pasta = os.path.join(pub, "operadora", r)
         os.makedirs(pasta, exist_ok=True)
         open(os.path.join(pasta, "index.html"), "w", encoding="utf-8").write(
