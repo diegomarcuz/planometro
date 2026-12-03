@@ -2,8 +2,8 @@ name: Atualizar dados da ANS
 
 # A ANS publica o IGR do mês por volta do dia 10.
 # Este robô roda nos dias 12 e 20: baixa tudo, confere as contas e,
-# se houver mês novo, guarda a foto em historico/ e faz commit.
-# O commit dispara um novo deploy na Vercel, que reconstrói o site.
+# se houver mês novo, arquiva os CSVs originais num Release e faz um
+# commit vazio, que dispara o deploy na Vercel (o build grava no banco).
 on:
   schedule:
     - cron: "47 13 12,20 * *"   # 10h47 em Brasília
@@ -26,10 +26,8 @@ jobs:
           python etl/build_data.py --out /tmp/public/data --cache /tmp/ans
       - name: Conferir contas e dados pessoais
         run: python etl/checar.py --public /tmp/public
-      - name: Guardar a foto do mês
-        id: foto
-        run: echo "resultado=$(python etl/foto_mensal.py --dados /tmp/public/data --cache /tmp/ans)" >> "$GITHUB_OUTPUT"
       - name: Arquivar os CSVs originais da ANS (Release do GitHub)
+        id: arquivo
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -42,11 +40,11 @@ jobs:
           gh release create "$TAG" /tmp/arquivo/* --repo "$GITHUB_REPOSITORY" \
             --title "Dados da ANS: $MES" \
             --notes "Cópia dos arquivos originais baixados do portal de dados abertos da ANS (https://dadosabertos.ans.gov.br/FTP/PDA/), compactados com gzip. SHA256SUMS.txt traz a impressão digital de cada CSV original."
+          echo "mes=$MES" >> "$GITHUB_OUTPUT"
       - name: Commit (dispara o deploy na Vercel)
-        if: steps.foto.outputs.resultado == 'nova'
+        if: steps.arquivo.outputs.mes != ''
         run: |
           git config user.name "planometro-robo"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add historico
-          git commit -m "Dados da ANS: $(ls historico | sort | tail -1)"
+          git commit --allow-empty -m "Dados da ANS: ${{ steps.arquivo.outputs.mes }}"
           git push

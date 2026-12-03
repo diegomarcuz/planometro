@@ -20,22 +20,22 @@ Todas em https://dadosabertos.ans.gov.br/FTP/PDA/
 
 ## Arquitetura
 
-Não há banco de dados. A fonte da verdade é o portal de dados abertos da ANS, e o histórico conferido fica versionado neste repositório.
+A fonte é o portal de dados abertos da ANS. Cada build grava os dados num Postgres (Neon) que não apaga nada: quando a ANS muda um número, a versão anterior continua lá, com a data da mudança. O site é montado a partir do banco. O formulário "Reportar erro" grava na tabela `reportes` por uma função que só consegue inserir.
 
 ```
 ANS (CSVs públicos)
    │  baixados a cada build
    ▼
-etl/build_data.py   → refaz todas as contas e gera public/data/*.json
+etl/build_data.py   → grava no banco (versionado), lê o que vale hoje e gera public/data/*.json
 etl/build_pages.py  → uma página + imagem de prévia por operadora, sitemap
 etl/checar.py       → refaz as contas do zero e procura e-mail/CPF/telefone; se falhar, não publica
    │
    ▼
-Vercel (site estático)       historico/AAAA-MM/  ← foto mensal + SHA-256 dos arquivos da ANS
+Vercel (site estático)       Releases do GitHub ← CSVs originais da ANS + SHA-256
 ```
 
 - **Deploy:** todo push na `main` gera um deploy na Vercel, que roda o ETL no build.
-- **Atualização:** `.github/workflows/atualizar.yml` roda nos dias 12 e 20. Se a ANS publicou mês novo, salva a foto em `historico/` e faz commit, o que dispara o deploy.
+- **Atualização:** `.github/workflows/atualizar.yml` roda nos dias 12 e 20. Se a ANS publicou mês novo, arquiva os CSVs originais num Release e faz um commit vazio, o que dispara o deploy (o build grava no banco).
 - **Rodar localmente:**
 
 ```bash
