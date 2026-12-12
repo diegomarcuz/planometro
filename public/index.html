@@ -16,23 +16,24 @@
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
-<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<a class="pular" href="#conteudo" data-pt="Pular para o conteúdo" data-en="Skip to content">Pular para o conteúdo</a>
 <header class="topo">
-  <a class="marca" href="/" aria-label="Planômetro, início">
+  <a class="marca" href="/" aria-label="Planômetro, início" data-pt-label="Planômetro, início" data-en-label="Planômetro, home">
     <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="13" y="3" width="6" height="20" rx="3"/><circle cx="16" cy="24" r="6"/></svg>
     Planômetro
   </a>
   <nav>
-    <a href="/">Operadoras</a>
-    <a href="/comparar">Comparar</a>
-    <a href="/como-reclamar">Como reclamar</a>
-    <a href="/metodologia">Metodologia</a>
-    <a href="/sobre">Sobre</a>
+    <a href="/" data-pt="Operadoras" data-en="Insurers">Operadoras</a>
+    <a href="/comparar" data-pt="Comparar" data-en="Compare">Comparar</a>
+    <a href="/como-reclamar" data-pt="Como reclamar" data-en="How to complain">Como reclamar</a>
+    <a href="/metodologia" data-pt="Metodologia" data-en="Methodology">Metodologia</a>
+    <a href="/sobre" data-pt="Sobre" data-en="About">Sobre</a>
+    <button type="button" class="idioma" id="idioma" lang="en" aria-label="Mudar o site para inglês">English</button>
   </nav>
 </header>
-<main id="conteudo" tabindex="-1"><p class="carregando">Carregando dados da ANS…</p></main>
+<main id="conteudo" tabindex="-1"><p class="carregando" data-pt="Carregando dados da ANS…" data-en="Loading ANS data…">Carregando dados da ANS…</p></main>
 <footer class="rodape">
-  <p>Todos os números vêm dos dados abertos da <a href="https://dadosabertos.ans.gov.br/FTP/PDA/" rel="noopener">ANS (Agência Nacional de Saúde Suplementar)</a>. Projeto independente, sem vínculo com nenhuma operadora, partido ou empresa. <a href="/sobre">Sobre o projeto</a>. <a href="/reportar">Reportar erro</a>.</p>
+  <p><span data-pt="Todos os números vêm dos dados abertos da" data-en="All numbers come from the open data of">Todos os números vêm dos dados abertos da</span> <a href="https://dadosabertos.ans.gov.br/FTP/PDA/" rel="noopener" data-pt="ANS (Agência Nacional de Saúde Suplementar)" data-en="ANS (Brazil's National Supplementary Health Agency)">ANS (Agência Nacional de Saúde Suplementar)</a>. <span data-pt="Projeto independente, sem vínculo com nenhuma operadora, partido ou empresa." data-en="Independent project, with no ties to any insurer, party or company.">Projeto independente, sem vínculo com nenhuma operadora, partido ou empresa.</span> <a href="/sobre" data-pt="Sobre o projeto" data-en="About the project">Sobre o projeto</a>. <a href="/reportar" data-pt="Reportar erro" data-en="Report a mistake">Reportar erro</a>.</p>
   <p id="atualizacao"></p>
 </footer>
 <script src="/app.js" type="module"></script>

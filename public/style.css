@@ -175,3 +175,8 @@ select, .filtros input { font: 16px var(--fonte-texto); color: var(--tinta); pad
 .erro { color: #A3261B; font-weight: 700; margin: 4px 0; }
 .sucesso { background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio); padding: 20px 22px; margin-top: 12px; max-width: 620px; }
 .sucesso h2 { margin-top: 0; }
+
+/* troca de idioma */
+.idioma { font: inherit; font-size: 15px; color: var(--tinta); background: none; border: 1.5px solid currentColor; border-radius: 999px; padding: 2px 12px; cursor: pointer; }
+.idioma:hover { background: var(--tinta); color: #fff; }
+.idioma:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
