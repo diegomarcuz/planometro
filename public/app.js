@@ -43,7 +43,7 @@ aplicarIdioma();
 
 // ---------------------------------------------------------------- formatação
 const mes = c => c ? `${MESES[+c.slice(5, 7) - 1]}/${c.slice(0, 4)}` : "—";
-const dataLonga = iso => new Date(iso).toLocaleDateString(LOCALE);
+const dataLonga = iso => new Date(iso).toLocaleDateString(LOCALE, lang === "en" ? { day: "numeric", month: "short", year: "numeric" } : undefined);
 const int = v => v == null ? "—" : nf.format(Math.round(v));
 const um = v => v == null ? "—" : nf1.format(v);
 const dois = v => v == null ? "—" : nf2.format(v);
