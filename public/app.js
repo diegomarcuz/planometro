@@ -108,11 +108,25 @@ function ligarBusca(input, lista, ops, aoEscolher) {
     if (q.length < 2) { lista.innerHTML = ""; return; }
     const res = ops.filter(o => semAcento(`${o.nome} ${o.razao} ${o.r}`).includes(q)).slice(0, 8);
     lista.innerHTML = res.length
-      ? res.map(o => `<li><a href="/operadora/${o.r}" data-r="${o.r}"><span>${esc(o.nome)}<small class="local">${[o.cidade, o.uf].filter(Boolean).map(esc).join(" / ") || T("sede não informada", "headquarters not informed")}, ${T("registro", "ANS no.")} ${o.r}</small></span><small>${milhoes(o.ben)} ${T("beneficiários", "members")}</small></a></li>`).join("")
+      ? res.map(o => `<li><a href="/operadora/${o.r}" data-r="${o.r}"><span>${esc(o.nome)}<small class="local">${o.mod ? `${esc(o.mod)}, ` : ""}${[o.cidade, o.uf].filter(Boolean).map(esc).join(" / ") || T("sede não informada", "headquarters not informed")}, ${T("registro", "ANS no.")} ${o.r}</small></span><small>${milhoes(o.ben)} ${T("beneficiários", "members")}</small></a></li>`).join("")
       : `<li class="sem">${T("Nenhuma operadora com esse nome. Tente parte do nome ou o número de registro na ANS.", "No insurer with that name. Try part of the name or the ANS registration number.")}</li>`;
   };
   input.addEventListener("input", render);
   if (aoEscolher) lista.addEventListener("click", e => { const a = e.target.closest("a[data-r]"); if (a) { e.preventDefault(); e.stopPropagation(); aoEscolher(a.dataset.r); } });
+}
+
+const GENERICAS = new Set(["santa", "santo", "sao", "hospital", "saude", "plano", "planos", "fundacao", "associacao", "caixa", "mais", "centro", "clinica", "instituto", "servico", "servicos", "sociedade", "cooperativa", "grupo", "assistencia", "medica", "medico", "medicina", "operadora", "uniao", "nova", "vida", "real", "geral", "padre", "sistema", "companhia", "beneficencia", "funcionarios", "empresa", "ltda", "brasil", "sistemas", "dona"]);
+const CONECTIVOS = new Set(["de", "da", "do", "das", "dos", "e", "a", "o", "em"]);
+// Operadoras com o mesmo nome principal (ex.: as várias Bradesco, Hapvida ou Unimed).
+// O nome principal é a primeira palavra que não é genérica ("saúde", "plano", "hospital"...).
+function chaveNome(nome) {
+  const p = semAcento(nome).replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(w => w && !CONECTIVOS.has(w) && !GENERICAS.has(w));
+  return p.find(w => w.length >= 4) || "";
+}
+function parecidas(o, ops) {
+  const k = chaveNome(o.nome);
+  if (k.length < 4) return [];
+  return ops.filter(x => x.r !== o.r && chaveNome(x.nome) === k).sort((a, b) => (b.ben || 0) - (a.ben || 0));
 }
 
 // ---------------------------------------------------------------- páginas
@@ -128,6 +142,10 @@ async function inicio() {
         <input id="q" type="search" placeholder="${T("Ex.: Bradesco, Amil, Unimed, Hapvida", "E.g. Bradesco, Amil, Unimed, Hapvida")}" autocomplete="off">
         <ul class="sugestoes" id="sug"></ul>
       </div>
+      <nav class="atalhos" aria-label="${T("Maiores operadoras", "Largest insurers")}">
+        <span class="sub">${T("Maiores operadoras:", "Largest insurers:")}</span>
+        ${ops.filter(o => o.ben).slice().sort((a, b) => b.ben - a.ben).slice(0, 6).map(o => `<a href="/operadora/${o.r}">${esc(o.nome)}</a>`).join("")}
+      </nav>
     </section>
 
     <div class="fatos">
@@ -226,6 +244,8 @@ async function operadora(r) {
         <p class="nota" style="margin-top:14px"><a href="/reportar?registro=${o.r}&pagina=/operadora/${o.r}">${T("Achou algum erro nesta página? Avise", "Found a mistake on this page? Let us know")}</a></p>
       </section>
 
+      <div id="parecidas"></div>
+
       <h2>${T("Reclamações mês a mês", "Complaints month by month")}</h2>
       <p class="sub">${T("Taxa de reclamações por 100 mil beneficiários (IGR) publicada pela ANS, comparada com o setor.", "Complaint rate per 100,000 members (IGR) published by ANS, compared with the industry.")}</p>
       ${linhas([
@@ -270,6 +290,17 @@ async function operadora(r) {
     const termo = $("#termo-op");
     if (termo && s.pos != null) { termo.insertAdjacentHTML("beforeend", `<span class="ponto" style="left:0%"></span>`); requestAnimationFrame(() => { $(".ponto", termo).style.left = `${s.pos}%`; }); }
   }));
+  dados("operadoras.json").then(ops => {
+    const lista = parecidas(o, ops), caixa = $("#parecidas");
+    if (!lista.length || !caixa) return;
+    const MAX = 6;
+    caixa.innerHTML = `<aside class="parecidas">
+      <h3>${T("Não é esta? Há outras operadoras com nome parecido", "Not this one? There are other insurers with a similar name")}</h3>
+      <p class="sub">${T("Cada uma tem registro próprio na ANS e números próprios. Confira na carteirinha ou no contrato qual é a sua.", "Each one has its own ANS registration and its own numbers. Check your member card or contract to see which one is yours.")}</p>
+      <ul>${lista.slice(0, MAX).map(x => `<li><a href="/operadora/${x.r}"><span class="nome">${esc(x.nome)}</span><small>${[x.mod, [x.cidade, x.uf].filter(Boolean).join(" / ")].filter(Boolean).map(esc).join(", ")}, ${milhoes(x.ben)} ${T("beneficiários", "members")}</small></a></li>`).join("")}</ul>
+      ${lista.length > MAX ? `<p class="nota">${T(`E mais ${lista.length - MAX}. Use a busca da <a href="/">página inicial</a> com o nome e a cidade.`, `And ${lista.length - MAX} more. Use the search on the <a href="/">home page</a> with the name and city.`)}</p>` : ""}
+    </aside>`;
+  }).catch(() => {});
   $("#compartilhar").addEventListener("click", () => compartilhar(T(`${o.nome}: ${um(o.igr12)} reclamações por mês a cada 100 mil beneficiários (média do setor: ${um(setor.igr12)}). Dados oficiais da ANS no Planômetro:`, `${o.nome}: ${um(o.igr12)} complaints per month per 100,000 members (industry average: ${um(setor.igr12)}). Official ANS data on Planômetro:`)));
 }
 

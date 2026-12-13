@@ -180,3 +180,19 @@ select, .filtros input { font: 16px var(--fonte-texto); color: var(--tinta); pad
 .idioma { font: inherit; font-size: 15px; color: var(--tinta); background: none; border: 1.5px solid currentColor; border-radius: 999px; padding: 2px 12px; cursor: pointer; }
 .idioma:hover { background: var(--tinta); color: #fff; }
 .idioma:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+
+/* atalhos da página inicial */
+.atalhos { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; max-width: 720px; }
+.atalhos .sub { margin: 0 4px 0 0; font-size: 15px; }
+.atalhos a { font-size: 14px; text-decoration: none; color: var(--tinta); background: var(--branco); border: 1px solid var(--linha); border-radius: 999px; padding: 6px 12px; line-height: 1.2; }
+.atalhos a:hover, .atalhos a:focus-visible { border-color: var(--tinta); }
+
+/* operadoras com nome parecido */
+.parecidas { margin: 28px 0 8px; padding: 18px 20px; background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio); }
+.parecidas h3 { margin-top: 0; }
+.parecidas ul { list-style: none; margin: 12px 0 0; padding: 0; }
+.parecidas li a { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-top: 1px solid var(--linha); text-decoration: none; }
+.parecidas li:first-child a { border-top: 0; }
+.parecidas .nome { font-weight: 700; color: var(--tinta); }
+.parecidas small { color: var(--tinta-2); }
+.parecidas a:hover .nome, .parecidas a:focus-visible .nome { text-decoration: underline; }
