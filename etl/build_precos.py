@@ -201,6 +201,16 @@ def main():
         json.dump(sorted([[c, n, u, qtd[c]] for c, (n, u) in municipios.items()], key=lambda x: (x[2], x[1])),
                   f, ensure_ascii=False, separators=(",", ":"))
 
+    # rede hospitalar (gerada pelo robô mensal, versionada em dados/rede/)
+    raiz = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "dados", "rede")
+    if os.path.isdir(raiz):
+        import shutil
+        destino = os.path.join(a.out, "precos", "rede")
+        os.makedirs(destino, exist_ok=True)
+        for nome in os.listdir(raiz):
+            if nome.endswith(".json"):
+                shutil.copy(os.path.join(raiz, nome), os.path.join(destino, nome))
+
     meta = {"gerado_em": datetime.now().isoformat(timespec="seconds"), "planos": len(area),
             "fora": descartes, "sem_nota_completa": incompletos, "faixas": FAIXAS,
             "fontes": FONTES_PRECO}

@@ -223,3 +223,11 @@ select, .filtros input { font: 16px var(--fonte-texto); color: var(--tinta); pad
 .plano-op { margin: 0 0 6px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
 .plano-info { margin: 0 0 6px; color: var(--tinta-2); }
 .plano .nota .aviso { margin-left: 6px; }
+
+/* rede hospitalar no cartão do plano */
+.form-preco #p-rede-campo { margin-top: 14px; }
+.rede { margin: 4px 0 8px; }
+.rede summary { cursor: pointer; font-weight: 700; color: var(--tinta); padding: 4px 0; }
+.rede ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.rede li small { display: block; color: var(--tinta-2); font-size: 13px; }
+.rede li.destaque { font-weight: 700; }

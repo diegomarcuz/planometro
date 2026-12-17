@@ -2,8 +2,9 @@ name: Atualizar dados da ANS
 
 # A ANS publica o IGR do mês por volta do dia 10.
 # Este robô roda nos dias 12 e 20: baixa tudo, confere as contas e,
-# se houver mês novo, arquiva os CSVs originais num Release e faz um
-# commit vazio, que dispara o deploy na Vercel (o build grava no banco).
+# se houver mês novo, arquiva os CSVs originais num Release. Também gera a
+# rede hospitalar de São Paulo (dados/rede/). Havendo novidade, faz um commit,
+# que dispara o deploy na Vercel (o build grava no banco).
 on:
   schedule:
     - cron: "47 13 12,20 * *"   # 10h47 em Brasília
@@ -25,6 +26,10 @@ jobs:
           mkdir -p /tmp/public && cp public/*.html /tmp/public/
           python etl/build_data.py --out /tmp/public/data --cache /tmp/ans
           python etl/build_precos.py --out /tmp/public/data --cache /tmp/ans
+      - name: Rede hospitalar da cidade de São Paulo (arquivo da ANS com mais de 2 GB)
+        run: |
+          python etl/build_rede.py --precos /tmp/public/data/precos/uf/SP.json --cache /tmp/rede --out dados/rede
+          mkdir -p /tmp/public/data/precos/rede && cp dados/rede/*.json /tmp/public/data/precos/rede/
       - name: Conferir contas e dados pessoais
         run: python etl/checar.py --public /tmp/public
       - name: Arquivar os CSVs originais da ANS (Release do GitHub)
@@ -44,9 +49,10 @@ jobs:
             --notes "Cópia dos arquivos originais baixados do portal de dados abertos da ANS (https://dadosabertos.ans.gov.br/FTP/PDA/), compactados com gzip. SHA256SUMS.txt traz a impressão digital de cada CSV original."
           echo "mes=$MES" >> "$GITHUB_OUTPUT"
       - name: Commit (dispara o deploy na Vercel)
-        if: steps.arquivo.outputs.mes != ''
         run: |
           git config user.name "planometro-robo"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit --allow-empty -m "Dados da ANS: ${{ steps.arquivo.outputs.mes }}"
+          git add dados/rede
+          if git diff --cached --quiet && [ -z "${{ steps.arquivo.outputs.mes }}" ]; then echo "nada novo"; exit 0; fi
+          git commit --allow-empty -m "Dados da ANS: ${{ steps.arquivo.outputs.mes || 'rede hospitalar atualizada' }}"
           git push

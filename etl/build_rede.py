@@ -1,12 +1,13 @@
 """
-Planômetro: rede hospitalar dos planos na cidade de São Paulo, por região.
+Planômetro: rede hospitalar dos planos na cidade de São Paulo.
 
-Cruza três bases oficiais:
+Cruza duas bases oficiais:
   - ANS: hospitais da rede de cada plano (produtos e prestadores hospitalares);
   - Ministério da Saúde: cadastro de estabelecimentos (CNES), para o nome fantasia
-    e a localização de cada hospital;
-  - Prefeitura de São Paulo (GeoSampa): limites dos 96 distritos, com a região
-    (Centro, Leste, Norte, Oeste, Sul) a que cada um pertence.
+    e o bairro de cada hospital.
+
+Não usamos a latitude/longitude do CNES: em vários hospitais ela está errada
+(ex.: InCor cairia na Zona Leste). O bairro do endereço cadastrado é usado como está.
 
 O arquivo da ANS tem mais de 2 GB, então este script roda no robô mensal do
 GitHub (não a cada deploy). O resultado vai para dados/rede/<município>.json,
@@ -31,8 +32,6 @@ MUNICIPIO = 355030  # São Paulo (código IBGE de 6 dígitos, como na ANS)
 FONTES_REDE = {
     "rede": "https://dadosabertos.ans.gov.br/FTP/PDA/produtos_e_prestadores_hospitalares/produtos_e_prestadores_hospitalares.zip",
     "cnes": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/CNES/cnes_estabelecimentos_csv.zip",
-    "distritos": ("http://wfs.geosampa.prefeitura.sp.gov.br/geoserver/geoportal/wfs?service=WFS&version=1.0.0"
-                  "&request=GetFeature&typeName=geoportal:distrito_municipal&outputFormat=application/json&srsName=EPSG:4326"),
 }
 
 
@@ -48,27 +47,6 @@ def baixar(url, destino):
                 f.write(bloco)
         os.replace(destino + ".tmp", destino)
     return destino
-
-
-# ---------------------------------------------------------------- ponto no polígono
-def dentro_anel(x, y, anel):
-    dentro = False
-    j = len(anel) - 1
-    for i in range(len(anel)):
-        xi, yi = anel[i][0], anel[i][1]
-        xj, yj = anel[j][0], anel[j][1]
-        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
-            dentro = not dentro
-        j = i
-    return dentro
-
-
-def dentro_geometria(x, y, g):
-    poligonos = [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]
-    for p in poligonos:
-        if dentro_anel(x, y, p[0]) and not any(dentro_anel(x, y, buraco) for buraco in p[1:]):
-            return True
-    return False
 
 
 def main():
@@ -104,7 +82,7 @@ def main():
             nome_ans[int(cnes)] = r["NM_ESTABELECIMENTO_SAUDE"].strip()
     print(f"vínculos ativos: {len(vinc)}; hospitais: {len(nome_ans)}", file=sys.stderr)
 
-    # 2. nome fantasia e coordenadas no CNES
+    # 2. nome fantasia e bairro no CNES
     cad = {}
     z = zipfile.ZipFile(baixar(FONTES_REDE["cnes"], os.path.join(a.cache, "cnes.zip")))
     with z.open(z.namelist()[0]) as bruto:
@@ -114,30 +92,15 @@ def main():
             except ValueError:
                 continue
             if c in nome_ans:
-                try:
-                    lat, lon = float(r["NU_LATITUDE"]), float(r["NU_LONGITUDE"])
-                except ValueError:
-                    lat = lon = None
-                cad[c] = {"fantasia": r["NO_FANTASIA"].strip(), "lat": lat, "lon": lon}
+                cad[c] = {"fantasia": r["NO_FANTASIA"].strip(), "bairro": r["NO_BAIRRO"].strip()}
 
-    # 3. distrito e região de cada hospital
-    distritos = json.load(open(baixar(FONTES_REDE["distritos"], os.path.join(a.cache, "distritos.json")), encoding="utf-8"))["features"]
     urgencia = {c for (_, c), v in vinc.items() if v[1]}
-    hospitais, indice, sem_local = [], {}, 0
-    for c in sorted(nome_ans):
+    hospitais, indice = [], {}
+    for c in sorted(nome_ans, key=lambda c: (cad.get(c, {}).get("fantasia") or nome_ans[c])):
         info = cad.get(c, {})
-        distrito = regiao = None
-        if info.get("lat") and info.get("lon"):
-            for f in distritos:
-                if dentro_geometria(info["lon"], info["lat"], f["geometry"]):
-                    distrito = f["properties"]["nm_distrito_municipal"]
-                    regiao = f["properties"]["nm_regiao_05"]
-                    break
-        if regiao is None:
-            sem_local += 1
         indice[c] = len(hospitais)
-        hospitais.append([c, info.get("fantasia") or nome_ans[c], distrito, regiao, 1 if c in urgencia else 0])
-    print(f"hospitais sem região identificada: {sem_local}", file=sys.stderr)
+        hospitais.append([c, info.get("fantasia") or nome_ans[c], info.get("bairro") or None, 1 if c in urgencia else 0])
+    print(f"hospitais sem bairro no CNES: {sum(1 for h in hospitais if not h[2])}", file=sys.stderr)
 
     planos = {}
     for (pid, c), (parcial, _) in vinc.items():
@@ -147,14 +110,13 @@ def main():
         v.sort(key=abs)
 
     os.makedirs(a.out, exist_ok=True)
-    regioes = sorted({h[3] for h in hospitais if h[3]})
     with open(os.path.join(a.out, f"{MUNICIPIO}.json"), "w", encoding="utf-8") as f:
         json.dump({"municipio": MUNICIPIO, "gerado_em": datetime.now().isoformat(timespec="seconds"),
-                   "fontes": FONTES_REDE, "regioes": regioes,
-                   "campos_hospital": ["cnes", "nome", "distrito", "regiao", "urgencia"],
+                   "fontes": FONTES_REDE,
+                   "campos_hospital": ["cnes", "nome", "bairro", "urgencia"],
                    "hospitais": hospitais, "planos": planos},
                   f, ensure_ascii=False, separators=(",", ":"))
-    print(f"ok: {len(planos)} planos, {len(hospitais)} hospitais, regiões {regioes}", file=sys.stderr)
+    print(f"ok: {len(planos)} planos, {len(hospitais)} hospitais", file=sys.stderr)
 
 
 if __name__ == "__main__":

@@ -71,6 +71,17 @@ def main():
                 if p[3] not in d["operadoras"]:
                     erros.append(f"preços {uf}: plano {p[0]} sem nome de operadora"); break
         print(f"preços: {n} registros conferidos")
+        pasta_rede = os.path.join(dados, "precos", "rede")
+        if os.path.isdir(pasta_rede):
+            for nome in os.listdir(pasta_rede):
+                d = json.load(open(os.path.join(pasta_rede, nome), encoding="utf-8"))
+                nh = len(d["hospitais"])
+                for pid, lst in d["planos"].items():
+                    if any(not (1 <= abs(i) <= nh) for i in lst):
+                        erros.append(f"rede {nome}: plano {pid} aponta para hospital inexistente"); break
+                if any(len(h) != 4 or not str(h[0]).isdigit() for h in d["hospitais"]):
+                    erros.append(f"rede {nome}: hospital mal formado")
+            print(f"rede hospitalar: {len(os.listdir(pasta_rede))} arquivo(s) conferido(s)")
 
     def na_janela(c):
         return janela[0] <= c <= janela[1]
