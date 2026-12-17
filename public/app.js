@@ -585,7 +585,8 @@ async function precos() {
     cidade = null;
     const t = semAcento(inp.value.trim());
     if (t.length < 2) { sug.innerHTML = ""; return; }
-    const achou = municipios.filter(m => semAcento(m[1]).startsWith(t)).concat(municipios.filter(m => !semAcento(m[1]).startsWith(t) && semAcento(m[1]).includes(t))).slice(0, 8);
+    const porTamanho = (a, b) => (b[3] || 0) - (a[3] || 0);
+    const achou = municipios.filter(m => semAcento(m[1]).startsWith(t)).sort(porTamanho).concat(municipios.filter(m => !semAcento(m[1]).startsWith(t) && semAcento(m[1]).includes(t)).sort(porTamanho)).slice(0, 8);
     sug.innerHTML = achou.length ? achou.map(m => `<li><a href="#" data-cod="${m[0]}"><span>${esc(m[1])}</span><small>${m[2]}</small></a></li>`).join("") : `<li class="sem">${T("Nenhuma cidade com esse nome.", "No city with that name.")}</li>`;
   });
   sug.addEventListener("click", e => {
@@ -630,7 +631,7 @@ async function precos() {
             <h3>${esc(p[1])}</h3>
             <p class="plano-op">${op ? `<a href="/operadora/${p[3]}">${esc(base.operadoras[p[3]])}</a> <span class="selo ${s.cls}">${s.txt}</span>` : esc(base.operadoras[p[3]])}</p>
             <p class="plano-info">${[esc(p[5]), acomodacaoTxt(p[7]), fatorTxt(p[8]), abrangenciaTxt(p[9])].join(", ")}.</p>
-            <p class="nota">${T(...c.quem)} ${T(`Preço registrado na ANS em ${new Date(p[10] + "T12:00").toLocaleDateString(LOCALE)}`, `Price registered with ANS on ${dataLonga(p[10] + "T12:00")}`)}${velho ? `<span class="aviso">${T("registro com mais de 2 anos, o preço pode ter mudado", "registered over 2 years ago, the price may have changed")}</span>` : ""}. ${T("Código do plano na ANS", "ANS plan code")}: ${esc(p[2])}.</p>
+            <p class="nota">${T(...c.quem)} ${T(`Preço registrado na ANS em ${new Date(p[10] + "T12:00").toLocaleDateString(LOCALE)}.`, `Price registered with ANS on ${dataLonga(p[10] + "T12:00")}.`)} ${T("Código do plano na ANS", "ANS plan code")}: ${esc(p[2])}.${velho ? ` <span class="aviso">${T("Registro com mais de 2 anos: o preço pode ter mudado.", "Registered over 2 years ago: the price may have changed.")}</span>` : ""}</p>
           </li>`;
         }).join("")}</ol>
         ${lista.length > limite ? `<button class="mais" id="p-mais">${T("Mostrar mais", "Show more")}</button>` : ""}`;

@@ -191,8 +191,14 @@ def main():
                                   "acomodacao", "fator_moderador", "abrangencia", "data_nota", "precos_centavos", "area"],
                        "operadoras": ops, "areas": areas, "planos": lista}, f, ensure_ascii=False, separators=(",", ":"))
 
+    # quantos planos são vendidos em cada município (ordena a busca de cidades: as maiores primeiro)
+    qtd = defaultdict(int)
+    for ufs in area.values():
+        for lista in ufs.values():
+            for m in set(lista):
+                qtd[m] += 1
     with open(os.path.join(a.out, "precos", "municipios.json"), "w", encoding="utf-8") as f:
-        json.dump(sorted([[c, n, u] for c, (n, u) in municipios.items()], key=lambda x: (x[2], x[1])),
+        json.dump(sorted([[c, n, u, qtd[c]] for c, (n, u) in municipios.items()], key=lambda x: (x[2], x[1])),
                   f, ensure_ascii=False, separators=(",", ":"))
 
     meta = {"gerado_em": datetime.now().isoformat(timespec="seconds"), "planos": len(area),
