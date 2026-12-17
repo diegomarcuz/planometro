@@ -146,6 +146,7 @@ async function inicio() {
         <span class="sub">${T("Maiores operadoras:", "Largest insurers:")}</span>
         ${ops.filter(o => o.ben).slice().sort((a, b) => b.ben - a.ben).slice(0, 6).map(o => `<a href="/operadora/${o.r}">${esc(o.nome)}</a>`).join("")}
       </nav>
+      <p class="cta-preco"><a href="/precos">${T("Quanto custa? Busque planos pelo preço na sua cidade", "How much does it cost? Find plans by price in your city")}</a></p>
     </section>
 
     <div class="fatos">
@@ -375,6 +376,8 @@ async function metodologia() {
     </ul>
     <h2>Fontes</h2>
     <ul>${Object.entries(meta.fontes).map(([, u]) => `<li><a href="${esc(u.replace("{ano}", meta.igr.ultima_competencia.slice(0, 4)))}" rel="noopener">${esc(u.split("/").slice(-2).join("/").replace("{ano}", "ANO"))}</a></li>`).join("")}</ul>
+    <h2>Busca por preço</h2>
+    <p>O preço é o valor comercial da mensalidade, por faixa de idade, que a operadora informa à ANS na nota técnica de registro de cada plano (NTRP). O site usa a nota técnica mais recente de cada plano, junto com o cadastro de características dos planos e a lista de municípios onde cada um é vendido, todos dos dados abertos da ANS. Entram só planos ativos, médico-hospitalares e com mensalidade fixa (preestabelecida). Ficam de fora planos de autogestão, que só aceitam funcionários ou associados de uma organização, e planos exclusivamente odontológicos. O valor não é corrigido nem estimado: é o registrado, com a data do registro. Não é uma cotação.</p>
     <h2>Atualização e histórico</h2>
     <p>Um robô baixa os arquivos da ANS nos dias 12 e 20 de cada mês, refaz e confere todas as contas e, quando há mês novo, reconstrói o site. Se alguma conferência falhar, o site continua com a versão anterior.</p>
     <p>Cada carga é gravada num banco de dados que não apaga nada: se a ANS alterar um número antigo, a versão anterior continua guardada, com a data em que mudou. Os arquivos originais da ANS também ficam arquivados no repositório do projeto, com a impressão digital (SHA-256) de cada um. Assim dá para provar o que o site mostrava e de onde veio, mesmo se a ANS mudar ou apagar os dados depois.</p>
@@ -403,6 +406,8 @@ async function metodologia() {
     </ul>
     <h2>Sources</h2>
     <ul>${Object.entries(meta.fontes).map(([, u]) => `<li><a href="${esc(u.replace("{ano}", meta.igr.ultima_competencia.slice(0, 4)))}" rel="noopener">${esc(u.split("/").slice(-2).join("/").replace("{ano}", "YEAR"))}</a></li>`).join("")}</ul>
+    <h2>Price search</h2>
+    <p>The price is the monthly commercial value, by age band, that the insurer reports to ANS in each plan's registration technical note (NTRP). The site uses each plan's most recent technical note, together with the ANS plan characteristics registry and the list of cities where each plan is sold, all from ANS open data. Only active, medical, fixed-premium (pre-set) plans are included. Self-managed plans, which only accept employees or members of an organization, and dental-only plans are left out. The value is neither adjusted nor estimated: it is the registered value, with its registration date. It is not a quote.</p>
     <h2>Updates and history</h2>
     <p>A bot downloads the ANS files on the 12th and 20th of every month, redoes and checks every calculation and, when there is a new month, rebuilds the site. If any check fails, the site keeps the previous version.</p>
     <p>Every load is saved to a database that never deletes anything: if ANS changes an old number, the previous version stays stored, with the date it changed. The original ANS files are also archived in the project repository, with each one's fingerprint (SHA-256). That way we can prove what the site showed and where it came from, even if ANS changes or deletes the data later.</p>
@@ -513,6 +518,130 @@ async function reportar() {
   });
 }
 
+
+// ---------------------------------------------------------------- busca por preço
+const CONTRAT = {
+  I: { pt: "Individual ou familiar", en: "Individual or family", quem: ["Qualquer pessoa pode contratar.", "Anyone can buy it."] },
+  A: { pt: "Coletivo por adesão", en: "Group (membership)", quem: ["Exige ser de uma entidade de classe, sindicato ou associação.", "Requires belonging to a professional body, union or association."] },
+  E: { pt: "Coletivo empresarial", en: "Group (company)", quem: ["Exige CNPJ, inclusive MEI.", "Requires a company registration (CNPJ), including MEI."] },
+};
+const faixaDaIdade = i => i <= 18 ? 0 : i >= 59 ? 9 : Math.floor((i - 19) / 5) + 1;
+const reais = c => new Intl.NumberFormat(LOCALE, { style: "currency", currency: "BRL" }).format(c / 100);
+const acomodacaoTxt = a => ({ Individual: T("quarto individual", "private room"), Coletiva: T("enfermaria", "shared ward") }[a] || T("sem internação", "no hospital stay"));
+const fatorTxt = f => f === "Ausente" ? T("sem coparticipação", "no co-payment") : ({ "Coparticipação": T("com coparticipação", "with co-payment"), "Franquia": T("com franquia", "with deductible"), "Franquia + Coparticipação": T("com franquia e coparticipação", "with deductible and co-payment") }[f] || f);
+const abrangenciaTxt = a => ({ Nacional: T("cobertura nacional", "nationwide coverage"), Estadual: T("cobertura estadual", "statewide coverage"), "Grupo de estados": T("cobertura em grupo de estados", "coverage in a group of states"), Municipal: T("cobertura municipal", "city-only coverage"), "Grupo de municípios": T("cobertura em grupo de municípios", "coverage in a group of cities") }[a] || a);
+
+async function precos() {
+  const q = new URLSearchParams(location.search);
+  const [municipios, ops, setor] = await Promise.all([dados("precos/municipios.json"), dados("operadoras.json"), dados("setor.json")]);
+  const porCod = new Map(municipios.map(m => [m[0], m]));
+  const opsPorR = new Map(ops.map(o => [o.r, o]));
+  let cidade = porCod.get(+q.get("cidade")) || null;
+  const tipos = new Set((q.get("tipos") || "IAE").split("").filter(t => CONTRAT[t]));
+
+  main.innerHTML = `
+    <section class="hero">
+      <h1>${T("Quanto custa um plano de saúde?", "How much does a health plan cost?")}</h1>
+      <p>${T("Diga sua cidade, sua idade e quanto pode pagar. O site mostra os planos à venda até esse valor, com o preço que cada operadora registrou na ANS.", "Tell us your city, your age and how much you can pay. The site lists plans on sale up to that amount, with the price each insurer registered with ANS.")}</p>
+    </section>
+    <form id="form-preco" class="formulario form-preco" novalidate>
+      <div class="busca">
+        <label for="p-cidade">${T("Cidade", "City")}</label>
+        <input id="p-cidade" type="search" autocomplete="off" placeholder="${T("Ex.: São Paulo, Recife, Campinas", "E.g. São Paulo, Recife, Campinas")}" value="${cidade ? esc(`${cidade[1]} / ${cidade[2]}`) : ""}">
+        <ul class="sugestoes" id="p-sug"></ul>
+      </div>
+      <div class="linha-campos">
+        <label>${T("Sua idade", "Your age")}<input id="p-idade" type="number" inputmode="numeric" min="0" max="120" value="${esc(q.get("idade") || "")}"></label>
+        <label>${T("Até quanto por mês (R$)", "Up to how much per month (R$)")}<input id="p-max" type="number" inputmode="decimal" min="0" step="10" value="${esc(q.get("max") || "")}"></label>
+      </div>
+      <fieldset class="tipos"><legend>${T("Tipo de contratação", "Type of contract")}</legend>
+        ${Object.entries(CONTRAT).map(([k, c]) => `<label class="opcao"><input type="checkbox" name="tipo" value="${k}" ${tipos.has(k) ? "checked" : ""}><span><strong>${T(c.pt, c.en)}</strong><small>${T(...c.quem)}</small></span></label>`).join("")}
+      </fieldset>
+      <div class="filtros">
+        <label>${T("Cobertura", "Coverage")}<select id="p-cob">
+          <option value="int">${T("Com internação", "With hospital stay")}</option>
+          <option value="amb">${T("Só consultas e exames", "Only appointments and tests")}</option>
+          <option value="">${T("Todas", "All")}</option></select></label>
+        <label>${T("Quarto", "Room")}<select id="p-quarto">
+          <option value="">${T("Tanto faz", "Any")}</option>
+          <option value="Coletiva">${T("Enfermaria", "Shared ward")}</option>
+          <option value="Individual">${T("Quarto individual", "Private room")}</option></select></label>
+        <label>${T("Coparticipação", "Co-payment")}<select id="p-copart">
+          <option value="">${T("Tanto faz", "Any")}</option>
+          <option value="sem">${T("Sem coparticipação", "No co-payment")}</option>
+          <option value="com">${T("Com coparticipação ou franquia", "With co-payment or deductible")}</option></select></label>
+      </div>
+      <p id="p-erro" class="erro" role="alert" hidden></p>
+      <button class="botao" type="submit">${T("Buscar planos", "Find plans")}</button>
+    </form>
+    <p class="alerta-info">${T("O preço é o valor comercial da mensalidade que a operadora registrou na nota técnica do plano entregue à ANS. Não é uma cotação: o valor de hoje pode ser diferente por reajuste, promoção ou negociação. Confirme sempre com a operadora ou um corretor.", "The price is the monthly commercial value the insurer registered in the plan's technical note filed with ANS. It is not a quote: today's price may differ because of increases, promotions or negotiation. Always confirm with the insurer or a broker.")}</p>
+    <div id="p-res" aria-live="polite"></div>`;
+
+  ["cob", "quarto", "copart"].forEach(k => { const v = q.get(k); if (v != null && $(`#p-${k}`).querySelector(`option[value="${CSS.escape(v)}"]`)) $(`#p-${k}`).value = v; });
+
+  // autocomplete de cidade
+  const inp = $("#p-cidade"), sug = $("#p-sug");
+  inp.addEventListener("input", () => {
+    cidade = null;
+    const t = semAcento(inp.value.trim());
+    if (t.length < 2) { sug.innerHTML = ""; return; }
+    const achou = municipios.filter(m => semAcento(m[1]).startsWith(t)).concat(municipios.filter(m => !semAcento(m[1]).startsWith(t) && semAcento(m[1]).includes(t))).slice(0, 8);
+    sug.innerHTML = achou.length ? achou.map(m => `<li><a href="#" data-cod="${m[0]}"><span>${esc(m[1])}</span><small>${m[2]}</small></a></li>`).join("") : `<li class="sem">${T("Nenhuma cidade com esse nome.", "No city with that name.")}</li>`;
+  });
+  sug.addEventListener("click", e => {
+    const a = e.target.closest("a[data-cod]"); if (!a) return;
+    e.preventDefault(); cidade = porCod.get(+a.dataset.cod); inp.value = `${cidade[1]} / ${cidade[2]}`; sug.innerHTML = ""; $("#p-idade").focus();
+  });
+
+  const erro = $("#p-erro");
+  const buscar = async (empurrar) => {
+    erro.hidden = true;
+    const idade = parseInt($("#p-idade").value, 10), max = parseFloat($("#p-max").value);
+    const escolhidos = [...document.querySelectorAll('input[name="tipo"]:checked')].map(x => x.value);
+    const falta = !cidade ? T("Escolha a cidade na lista.", "Choose the city from the list.") : !(idade >= 0 && idade <= 120) ? T("Informe sua idade.", "Enter your age.") : !(max > 0) ? T("Informe até quanto pode pagar por mês.", "Enter how much you can pay per month.") : !escolhidos.length ? T("Marque pelo menos um tipo de contratação.", "Tick at least one type of contract.") : "";
+    if (falta) { erro.textContent = falta; erro.hidden = false; return; }
+    const filtros = { cob: $("#p-cob").value, quarto: $("#p-quarto").value, copart: $("#p-copart").value };
+    const params = new URLSearchParams({ cidade: cidade[0], idade, max, tipos: escolhidos.join(""), ...filtros });
+    [...params.keys()].forEach(k => { if (params.get(k) === "") params.delete(k); });
+    if (empurrar) history.replaceState(null, "", `/precos?${params}`);
+    const res = $("#p-res");
+    res.innerHTML = `<p class="carregando">${T("Carregando planos…", "Loading plans…")}</p>`;
+    let base;
+    try { base = await dados(`precos/uf/${cidade[2]}.json`); } catch { res.innerHTML = `<p class="vazio">${T("Não deu para carregar os planos agora. Tente de novo em alguns segundos.", "Couldn't load the plans right now. Try again in a few seconds.")}</p>`; return; }
+    const fx = faixaDaIdade(idade), teto = Math.round(max * 100);
+    const areas = base.areas.map(a => new Set(a));
+    const vende = p => p[12] === -1 || areas[p[12]].has(cidade[0]);
+    const lista = base.planos.filter(p => vende(p) && escolhidos.includes(p[4]) && p[11][fx] <= teto
+      && (filtros.cob !== "int" || /Hospitalar|Referência/.test(p[5])) && (filtros.cob !== "amb" || p[6] === "Ambulatorial")
+      && (!filtros.quarto || p[7] === filtros.quarto)
+      && (!filtros.copart || (filtros.copart === "sem" ? p[8] === "Ausente" : p[8] !== "Ausente")))
+      .sort((a, b) => a[11][fx] - b[11][fx] || a[1].localeCompare(b[1]));
+    const doisAnos = new Date(); doisAnos.setFullYear(doisAnos.getFullYear() - 2);
+    let limite = 30;
+    const desenhar = () => {
+      res.innerHTML = `<h2>${lista.length ? T(`${nf.format(lista.length)} ${lista.length === 1 ? "plano" : "planos"} até ${reais(teto)} por mês`, `${nf.format(lista.length)} ${lista.length === 1 ? "plan" : "plans"} up to ${reais(teto)} a month`) : T("Nenhum plano encontrado", "No plans found")}</h2>
+        <p class="sub">${T(`Para ${idade} anos (faixa ${base.faixas[fx]}), vendidos em ${esc(cidade[1])} / ${cidade[2]}. Do mais barato para o mais caro.`, `For age ${idade} (band ${base.faixas[fx]}), sold in ${esc(cidade[1])} / ${cidade[2]}. Cheapest first.`)}</p>
+        ${lista.length ? "" : `<p class="vazio">${T("Tente aumentar o valor, marcar outros tipos de contratação ou mudar os filtros.", "Try a higher amount, more contract types or different filters.")}</p>`}
+        <ol class="planos">${lista.slice(0, limite).map(p => {
+          const op = opsPorR.get(p[3]), c = CONTRAT[p[4]], s = op ? situacao(op.igr12, setor.igr12) : null;
+          const velho = new Date(p[10]) < doisAnos;
+          return `<li class="plano">
+            <div class="plano-topo"><strong class="preco">${reais(p[11][fx])}<small>/${T("mês", "month")}</small></strong><span class="etiqueta tipo-${p[4]}">${T(c.pt, c.en)}</span></div>
+            <h3>${esc(p[1])}</h3>
+            <p class="plano-op">${op ? `<a href="/operadora/${p[3]}">${esc(base.operadoras[p[3]])}</a> <span class="selo ${s.cls}">${s.txt}</span>` : esc(base.operadoras[p[3]])}</p>
+            <p class="plano-info">${[esc(p[5]), acomodacaoTxt(p[7]), fatorTxt(p[8]), abrangenciaTxt(p[9])].join(", ")}.</p>
+            <p class="nota">${T(...c.quem)} ${T(`Preço registrado na ANS em ${new Date(p[10] + "T12:00").toLocaleDateString(LOCALE)}`, `Price registered with ANS on ${dataLonga(p[10] + "T12:00")}`)}${velho ? `<span class="aviso">${T("registro com mais de 2 anos, o preço pode ter mudado", "registered over 2 years ago, the price may have changed")}</span>` : ""}. ${T("Código do plano na ANS", "ANS plan code")}: ${esc(p[2])}.</p>
+          </li>`;
+        }).join("")}</ol>
+        ${lista.length > limite ? `<button class="mais" id="p-mais">${T("Mostrar mais", "Show more")}</button>` : ""}`;
+      $("#p-mais")?.addEventListener("click", () => { limite += 50; desenhar(); });
+    };
+    desenhar();
+  };
+  $("#form-preco").addEventListener("submit", e => { e.preventDefault(); sug.innerHTML = ""; buscar(true); });
+  if (cidade && q.get("idade") && q.get("max")) buscar(false);
+}
+
 // ---------------------------------------------------------------- compartilhar
 async function compartilhar(texto) {
   const u = new URL(location.href);
@@ -540,6 +669,7 @@ document.addEventListener("click", e => {
   if (!a || a.target || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
   const url = new URL(a.href);
   if (url.pathname.startsWith("/data/") || url.pathname.startsWith("/og/") || url.pathname.startsWith("/api/")) return;
+  if (a.closest("#p-sug")) return;
   e.preventDefault();
   navegar(url.pathname + url.search);
 });
@@ -556,6 +686,7 @@ async function rota() {
     else if (p === "metodologia" || p === "como-funciona") await metodologia();
     else if (p === "sobre") await sobre();
     else if (p === "como-reclamar") await comoReclamar();
+    else if (p === "precos") await precos();
     else if (p === "reportar") await reportar();
     else await inicio();
   } catch (e) {

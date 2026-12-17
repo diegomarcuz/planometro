@@ -196,3 +196,30 @@ select, .filtros input { font: 16px var(--fonte-texto); color: var(--tinta); pad
 .parecidas .nome { font-weight: 700; color: var(--tinta); }
 .parecidas small { color: var(--tinta-2); }
 .parecidas a:hover .nome, .parecidas a:focus-visible .nome { text-decoration: underline; }
+
+/* busca por preço */
+.form-preco { max-width: 720px; }
+.form-preco .busca { max-width: none; }
+.linha-campos { display: flex; flex-wrap: wrap; gap: 12px 16px; margin-top: 14px; }
+.linha-campos label { display: grid; gap: 4px; flex: 1 1 180px; font-size: 15px; color: var(--tinta-2); }
+.linha-campos input { font: 18px var(--fonte-texto); color: var(--tinta); padding: 10px 12px; border: 1px solid #A9BAB7; border-radius: 8px; background: var(--branco); width: 100%; box-sizing: border-box; }
+.tipos { border: 0; padding: 0; margin: 18px 0 6px; display: grid; gap: 8px; }
+.tipos legend { font-size: 15px; color: var(--tinta-2); margin-bottom: 6px; }
+.opcao { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--linha); border-radius: 8px; background: var(--branco); cursor: pointer; }
+.opcao input { margin-top: 4px; width: 18px; height: 18px; flex: none; }
+.opcao span { display: grid; gap: 2px; }
+.opcao small { color: var(--tinta-2); font-size: 14px; }
+.alerta-info { max-width: 720px; margin: 18px 0; padding: 12px 14px; border-left: 4px solid var(--foco); background: #EEF4FD; border-radius: 6px; font-size: 15px; }
+.cta-preco { margin-top: 14px; font-size: 16px; }
+.cta-preco a { font-weight: 700; }
+.planos { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 12px; }
+.plano { background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio); padding: 16px 18px; }
+.plano-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.preco { font: 800 26px var(--fonte-titulo, inherit); color: var(--tinta); }
+.preco small { font-size: 14px; font-weight: 400; color: var(--tinta-2); margin-left: 2px; }
+.etiqueta { font-size: 13px; padding: 3px 10px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.tipo-I { color: #1B6B4A; } .tipo-A { color: #7A4B00; } .tipo-E { color: #1F4FA8; }
+.plano h3 { margin: 8px 0 4px; font-size: 18px; overflow-wrap: anywhere; }
+.plano-op { margin: 0 0 6px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.plano-info { margin: 0 0 6px; color: var(--tinta-2); }
+.plano .nota .aviso { margin-left: 6px; }

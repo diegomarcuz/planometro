@@ -45,6 +45,33 @@ def main():
     meta = json.load(open(os.path.join(dados, "meta.json"), encoding="utf-8"))
     janela = meta["igr"]["janela12"]
 
+    # 4. busca por preço: estrutura e valores
+    pasta_precos = os.path.join(dados, "precos", "uf")
+    if os.path.isdir(pasta_precos):
+        muns = {m[0]: m[2] for m in json.load(open(os.path.join(dados, "precos", "municipios.json"), encoding="utf-8"))}
+        n = 0
+        for nome in sorted(os.listdir(pasta_precos)):
+            d = json.load(open(os.path.join(pasta_precos, nome), encoding="utf-8"))
+            uf = d["uf"]
+            if nome != f"{uf}.json":
+                erros.append(f"preços: arquivo {nome} com UF {uf}")
+            for a in d["areas"]:
+                fora = [m for m in a if muns.get(m) != uf]
+                if fora:
+                    erros.append(f"preços {uf}: área com município de outra UF ({fora[:3]})")
+                    break
+            for p in d["planos"]:
+                n += 1
+                if len(p[11]) != 10 or any((not isinstance(v, int)) or v <= 0 for v in p[11]):
+                    erros.append(f"preços {uf}: plano {p[0]} sem os 10 preços positivos"); break
+                if p[4] not in ("I", "A", "E"):
+                    erros.append(f"preços {uf}: plano {p[0]} com contratação {p[4]}"); break
+                if not (p[12] == -1 or 0 <= p[12] < len(d["areas"])):
+                    erros.append(f"preços {uf}: plano {p[0]} com área inválida"); break
+                if p[3] not in d["operadoras"]:
+                    erros.append(f"preços {uf}: plano {p[0]} sem nome de operadora"); break
+        print(f"preços: {n} registros conferidos")
+
     def na_janela(c):
         return janela[0] <= c <= janela[1]
 

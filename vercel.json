@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "npm ci --no-audit --no-fund && (python3 -m pip install --quiet -r requirements.txt || python3 -m pip install --quiet --break-system-packages -r requirements.txt)",
-  "buildCommand": "python3 etl/build_data.py --banco --out public/data --cache /tmp/ans-cache && python3 etl/build_pages.py && python3 etl/checar.py",
+  "buildCommand": "python3 etl/build_data.py --banco --out public/data --cache /tmp/ans-cache && python3 etl/build_precos.py --out public/data --cache /tmp/ans-cache && python3 etl/build_pages.py && python3 etl/checar.py",
   "outputDirectory": "public",
   "rewrites": [
     {
@@ -35,6 +35,10 @@
     },
     {
       "source": "/reportar",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/precos",
       "destination": "/index.html"
     }
   ],

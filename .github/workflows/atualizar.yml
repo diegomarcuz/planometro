@@ -24,6 +24,7 @@ jobs:
         run: |
           mkdir -p /tmp/public && cp public/*.html /tmp/public/
           python etl/build_data.py --out /tmp/public/data --cache /tmp/ans
+          python etl/build_precos.py --out /tmp/public/data --cache /tmp/ans
       - name: Conferir contas e dados pessoais
         run: python etl/checar.py --public /tmp/public
       - name: Arquivar os CSVs originais da ANS (Release do GitHub)
@@ -36,7 +37,8 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then echo "release $TAG já existe"; exit 0; fi
           mkdir -p /tmp/arquivo && cd /tmp/ans
           for f in *.csv; do gzip -9 -c "$f" > "/tmp/arquivo/$f.gz"; done
-          sha256sum *.csv > /tmp/arquivo/SHA256SUMS.txt
+          cp *.zip /tmp/arquivo/ 2>/dev/null || true
+          sha256sum *.csv *.zip > /tmp/arquivo/SHA256SUMS.txt
           gh release create "$TAG" /tmp/arquivo/* --repo "$GITHUB_REPOSITORY" \
             --title "Dados da ANS: $MES" \
             --notes "Cópia dos arquivos originais baixados do portal de dados abertos da ANS (https://dadosabertos.ans.gov.br/FTP/PDA/), compactados com gzip. SHA256SUMS.txt traz a impressão digital de cada CSV original."
