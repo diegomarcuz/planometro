@@ -168,17 +168,28 @@ def main():
         p, v = planos[pid], vcm[pid]
         base = [pid, p["nome"], p["cod"], p["r"], p["t"], p["seg"], p["grupo"], p["acom"], p["fator"], p["abr"], v["data"], v["precos"]]
         for uf, lista in ufs.items():
-            mun = sorted(set(lista))
-            por_uf[uf].append(base + [0 if len(mun) >= total_uf[uf] else mun])  # 0 = vendido em toda a UF
+            por_uf[uf].append((base, tuple(sorted(set(lista)))))
 
-    for uf, lista in por_uf.items():
+    for uf, itens in por_uf.items():
+        # muitos planos da mesma operadora são vendidos no mesmo conjunto de cidades:
+        # cada conjunto é gravado uma vez e o plano aponta para ele (-1 = toda a UF)
+        areas, indice, lista = [], {}, []
+        for base, mun in itens:
+            if len(mun) >= total_uf[uf]:
+                ref = -1
+            else:
+                if mun not in indice:
+                    indice[mun] = len(areas)
+                    areas.append(list(mun))
+                ref = indice[mun]
+            lista.append(base + [ref])
         lista.sort(key=lambda x: x[11][3])
         ops = {x[3]: nomes_op.get(x[3]) or planos[x[0]]["razao"] for x in lista}
         with open(os.path.join(pasta, f"{uf}.json"), "w", encoding="utf-8") as f:
             json.dump({"uf": uf, "faixas": FAIXAS,
                        "campos": ["id", "nome", "codigo", "registro", "contratacao", "segmentacao", "grupo",
-                                  "acomodacao", "fator_moderador", "abrangencia", "data_nota", "precos_centavos", "municipios"],
-                       "operadoras": ops, "planos": lista}, f, ensure_ascii=False, separators=(",", ":"))
+                                  "acomodacao", "fator_moderador", "abrangencia", "data_nota", "precos_centavos", "area"],
+                       "operadoras": ops, "areas": areas, "planos": lista}, f, ensure_ascii=False, separators=(",", ":"))
 
     with open(os.path.join(a.out, "precos", "municipios.json"), "w", encoding="utf-8") as f:
         json.dump(sorted([[c, n, u] for c, (n, u) in municipios.items()], key=lambda x: (x[2], x[1])),
