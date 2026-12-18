@@ -136,8 +136,12 @@ select, .filtros input { font: 16px var(--fonte-texto); color: var(--tinta); pad
 
 @media (max-width: 620px) {
   body { font-size: 16px; }
-  .ranking a.linha { grid-template-columns: 1.8em 1fr 4.6em; }
-  .ranking .termo-col { grid-column: 2 / -1; }
+  .ranking a.linha { grid-template-columns: 1.8em 1fr auto; grid-template-areas: "pos info igr" ". termo termo"; row-gap: 8px; }
+  .ranking a.linha > .pos { grid-area: pos; }
+  .ranking a.linha > span:nth-child(2) { grid-area: info; min-width: 0; }
+  .ranking a.linha > .termo-col { grid-area: termo; }
+  .ranking a.linha > .igr { grid-area: igr; align-self: start; font-size: 20px; }
+  .ranking .igr small { white-space: nowrap; }
   .duelo { grid-template-columns: 1fr; }
   .topo nav { gap: 14px; font-size: 15px; }
 }
@@ -244,3 +248,7 @@ select, .filtros input { font: 16px var(--fonte-texto); color: var(--tinta); pad
 /* perguntas frequentes */
 .pergunta { border-top: 1px solid var(--linha); padding-top: 8px; margin-top: 18px; scroll-margin-top: 16px; }
 .pergunta h2 { font-size: 21px; }
+
+/* ranking numa caixa com rolagem própria */
+.ranking-caixa { max-height: 70vh; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--linha); border-radius: var(--raio); background: var(--branco); padding: 0 14px; }
+.ranking-caixa .ranking { border-top: 0; }

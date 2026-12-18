@@ -197,8 +197,8 @@ async function inicio() {
       <label>${T("Estado da sede", "Headquarters state")}<select id="f-uf"><option value="">${T("Todos", "All")}</option>${[...new Set(ops.map(o => o.uf).filter(Boolean))].sort().map(u => `<option>${u}</option>`).join("")}</select></label>
       <label>${T("Ordem", "Sort by")}<select id="f-ordem"><option value="menos">${T("Menos reclamações primeiro", "Fewest complaints first")}</option><option value="mais">${T("Mais reclamações primeiro", "Most complaints first")}</option><option value="ben">${T("Mais beneficiários", "Most members")}</option><option value="idss">${T("Maior nota ANS", "Highest ANS score")} (IDSS ${meta.idss.ano_atual})</option><option value="reaj">${T("Menor reajuste", "Lowest price increase")} (${meta.reajuste.ciclo_atual})</option></select></label>
     </div>
-    <ol class="ranking" id="ranking"></ol>
-    <button class="mais" id="mais" hidden>${T("Mostrar mais", "Show more")}</button>
+    <div class="ranking-caixa" tabindex="0" aria-label="${T("Ranking das operadoras (role dentro da caixa)", "Insurer ranking (scroll inside the box)")}"><ol class="ranking" id="ranking"></ol>
+    <button class="mais" id="mais" hidden>${T("Mostrar mais", "Show more")}</button></div>
     <p class="nota">${T("Operadoras pequenas variam muito de um mês para o outro: poucas reclamações já mudam bastante a taxa. Por isso o ranking começa pelas grandes. Quem tem menos de 12 meses de dados aparece com aviso. Quem não tem o dado da coluna escolhida vai para o fim da lista.", "Small insurers swing a lot from month to month: a few complaints change the rate a lot. That is why the ranking starts with large insurers. Insurers with less than 12 months of data are flagged. Insurers without data for the chosen column go to the end of the list.")}</p>`;
 
   ligarBusca($("#q"), $("#sug"), ops);
@@ -222,7 +222,7 @@ async function inicio() {
     }).join("") || `<li class="vazio">${T('Nenhuma operadora com esses filtros. Tente "Todas" em tamanho.', 'No insurers match these filters. Try "All" under size.')}</li>`;
     $("#mais").hidden = l.length <= limite;
   };
-  ["#f-porte", "#f-mod", "#f-uf", "#f-ordem"].forEach(id => $(id).addEventListener("change", () => { limite = 30; desenhar(); }));
+  ["#f-porte", "#f-mod", "#f-uf", "#f-ordem"].forEach(id => $(id).addEventListener("change", () => { limite = 30; desenhar(); $(".ranking-caixa").scrollTop = 0; }));
   $("#mais").addEventListener("click", () => { limite += 50; desenhar(); });
   desenhar();
 }
