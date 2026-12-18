@@ -231,3 +231,12 @@ select, .filtros input { font: 16px var(--fonte-texto); color: var(--tinta); pad
 .rede ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
 .rede li small { display: block; color: var(--tinta-2); font-size: 13px; }
 .rede li.destaque { font-weight: 700; }
+
+/* explicações */
+.na-pratica { margin: 8px 0 12px; padding: 10px 12px; background: #EEF4FD; border-radius: 8px; font-size: 16px; }
+.entenda { margin: 16px 0; border: 1px solid var(--linha); border-radius: var(--raio); background: var(--branco); padding: 10px 14px; }
+.entenda summary { cursor: pointer; font-weight: 700; color: var(--tinta); }
+.entenda dl { margin: 10px 0 4px; }
+.entenda dt { font-weight: 700; margin-top: 10px; }
+.entenda dd { margin: 2px 0 0; color: var(--tinta-2); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

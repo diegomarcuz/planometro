@@ -69,6 +69,30 @@ const termometro = (pos, extra = "") => `
   </div>`;
 const avisoMeses = o => o.meses12 != null && o.meses12 < 12 ? `<span class="aviso">${T(`só ${o.meses12} ${o.meses12 === 1 ? "mês" : "meses"} de dados`, `only ${o.meses12} ${o.meses12 === 1 ? "month" : "months"} of data`)}</span>` : "";
 
+// "71,9 por 100 mil" vira "1 reclamação a cada 1.391 clientes": é a mesma conta, só invertida
+const umACada = taxa => taxa > 0 ? nf.format(Math.round(100000 / taxa)) : null;
+const traducao100mil = (taxa, media) => {
+  const n = umACada(taxa); if (!n) return "";
+  const m = media ? umACada(media) : null;
+  return `<p class="na-pratica"><strong>${T("Na prática:", "In practice:")}</strong> ${T(`em média, 1 reclamação na ANS por mês a cada <strong>${n} clientes</strong>`, `on average, 1 complaint to ANS per month for every <strong>${n} members</strong>`)}${m ? T(` (no setor, 1 a cada ${m})`, ` (industry: 1 in ${m})`) : ""}. ${T("Quanto maior esse número de clientes, melhor.", "The bigger that number of members, the better.")}</p>`;
+};
+function entendaNumeros() {
+  const itens = T([
+    ["Reclamações por 100 mil (IGR)", "É o Índice Geral de Reclamações da ANS. Conta quantas reclamações a operadora recebeu na ANS no mês e divide pelo número de clientes dela. Para dar para comparar operadoras grandes e pequenas, o resultado é mostrado como se toda operadora tivesse 100 mil clientes. Exemplo: 50 por 100 mil é o mesmo que 1 reclamação por mês a cada 2 mil clientes. Menor é melhor."],
+    ["Por que \"por 100 mil\"?", "Uma operadora com 3 milhões de clientes sempre vai ter mais reclamações que uma com 30 mil, mesmo sendo melhor. Dividir pelo tamanho deixa a comparação justa. O número de 100 mil é só uma escala, como \"km por hora\"."],
+    ["Nota ANS (IDSS)", "É o Índice de Desempenho da Saúde Suplementar, uma nota de 0 a 1 que a ANS dá a cada operadora uma vez por ano. Junta quatro áreas: qualidade da atenção à saúde, garantia de acesso (rede e prazos), sustentabilidade financeira e gestão de processos e regulação, que inclui as reclamações. Maior é melhor."],
+    ["Disseram que foi resolvido", "Depois que a ANS intermedia uma reclamação, ela pergunta ao cliente se o problema foi resolvido. É a porcentagem de quem respondeu \"sim\". Muita gente não responde."],
+    ["Reajuste dos coletivos com menos de 30 vidas", "Planos de empresas e associações com menos de 30 pessoas são agrupados pela operadora, que aplica o mesmo reajuste a todos. É o percentual que ela informou à ANS. Não vale para planos individuais."],
+  ], [
+    ["Complaints per 100K (IGR)", "ANS's General Complaints Index. It counts how many complaints the insurer received at ANS in the month and divides by its number of members. To compare large and small insurers, the result is shown as if every insurer had 100,000 members. Example: 50 per 100K is the same as 1 complaint per month for every 2,000 members. Lower is better."],
+    ["Why \"per 100K\"?", "An insurer with 3 million members will always have more complaints than one with 30,000, even if it is better. Dividing by size makes the comparison fair. 100,000 is just a scale, like \"miles per hour\"."],
+    ["ANS score (IDSS)", "The Supplementary Health Performance Index, a 0-to-1 score ANS gives each insurer once a year. It combines four areas: quality of care, guaranteed access (network and waiting times), financial sustainability, and process management and regulation, which includes complaints. Higher is better."],
+    ["Said it was resolved", "After ANS mediates a complaint, it asks the member whether the problem was solved. This is the share who answered \"yes\". Many people don't answer."],
+    ["Increase for group plans under 30 members", "Company and association plans with fewer than 30 people are pooled by the insurer, which applies the same increase to all of them. This is the percentage it reported to ANS. It does not apply to individual plans."],
+  ]);
+  return `<details class="entenda"><summary>${T("Entenda os números", "Understand the numbers")}</summary><dl>${itens.map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join("")}</dl></details>`;
+}
+
 // ---------------------------------------------------------------- gráficos (SVG simples)
 function linhas(series, { altura = 220, formato = um } = {}) {
   const todos = series.flatMap(s => s.pontos.filter(p => p.y != null));
@@ -152,8 +176,9 @@ async function inicio() {
     <div class="fatos">
       <div><strong>${milhoes(meta.total_beneficiarios)}</strong><span>${T("beneficiários de planos médicos", "medical plan members")} (${mes(meta.igr.competencia_beneficiarios)})</span></div>
       <div><strong>${int(ultimo.rec)}</strong><span>${T(`reclamações na ANS em ${mes(ultimo.c)}`, `complaints filed with ANS in ${mes(ultimo.c)}`)}</span></div>
-      <div><strong>${um(setor.igr12)}</strong><span>${T(`reclamações por mês a cada 100 mil beneficiários, média do setor de ${mes(meta.igr.janela12[0])} a ${mes(meta.igr.janela12[1])}`, `complaints per month per 100,000 members, industry average from ${mes(meta.igr.janela12[0])} to ${mes(meta.igr.janela12[1])}`)}</span></div>
+      <div><strong>${um(setor.igr12)}</strong><span>${T(`reclamações por mês a cada 100 mil beneficiários, média do setor de ${mes(meta.igr.janela12[0])} a ${mes(meta.igr.janela12[1])}. Ou seja, 1 reclamação por mês a cada ${umACada(setor.igr12)} clientes`, `complaints per month per 100,000 members, industry average from ${mes(meta.igr.janela12[0])} to ${mes(meta.igr.janela12[1])}. That is, 1 complaint per month for every ${umACada(setor.igr12)} members`)}</span></div>
     </div>
+    ${entendaNumeros()}
 
     <h2>${T("Reclamações no setor, mês a mês", "Industry complaints, month by month")}</h2>
     <p class="sub">${T("Reclamações registradas na ANS para cada 100 mil beneficiários (IGR), somando todas as operadoras.", "Complaints filed with ANS per 100,000 members (IGR), across all insurers.")}</p>
@@ -228,6 +253,7 @@ async function operadora(r) {
         <span class="selo ${s.cls}">${s.txt}</span> ${avisoMeses(o)}
         <div class="grande" style="margin-top:14px">${um(o.igr12)}</div>
         <p class="frase">${T(`reclamações por mês para cada 100 mil beneficiários, de ${mes(meta.igr.janela12[0])} a ${mes(meta.igr.janela12[1])}`, `complaints per month per 100,000 members, from ${mes(meta.igr.janela12[0])} to ${mes(meta.igr.janela12[1])}`)}${o.meses12 != null && o.meses12 < 12 ? T(` (conta feita com os ${o.meses12} meses que a operadora tem nesse período)`, ` (based on the ${o.meses12} months the insurer has in this period)`) : ""}. ${T("Média do setor", "Industry average")}: ${um(setor.igr12)}.${mediaPorte != null ? T(` Média das operadoras de porte ${porteTxt(o.porte)}: ${um(mediaPorte)}.`, ` Average for ${porteTxt(o.porte)} insurers: ${um(mediaPorte)}.`) : ""} ${tendencia}</p>
+        ${traducao100mil(o.igr12, setor.igr12)}
         ${termometro(null, 'id="termo-op"')}
         <div class="termo-legenda"><span>${T("menos reclamações", "fewer complaints")}</span><span>${T("média do setor", "industry average")}</span><span>${T("mais reclamações", "more complaints")}</span></div>
         <div class="indicadores">
@@ -237,6 +263,7 @@ async function operadora(r) {
           <div>${idssTxt}</div>
           <div><strong>${reajAtual.length ? pct(reajAtual[0].unico) : "—"}</strong><span>${reajAtual.length ? T(`reajuste ${meta.reajuste.ciclo_atual} dos planos coletivos com menos de 30 vidas`, `${meta.reajuste.ciclo_atual} price increase for group plans with fewer than 30 members`) : T(`sem reajuste de agrupamento publicado para ${meta.reajuste.ciclo_atual}`, `no pooled price increase published for ${meta.reajuste.ciclo_atual}`)}</span></div>
         </div>
+        ${entendaNumeros()}
         <div class="acoes">
           <a class="botao" href="/comparar/${o.r}">${T("Comparar com outra", "Compare with another")}</a>
           <button class="botao sec" id="compartilhar">${T("Compartilhar", "Share")}</button>
@@ -315,6 +342,7 @@ async function comparar(a, b) {
   const linhasTab = [
     [T("Reclamações por 100 mil (média de 12 meses)", "Complaints per 100K (12-month average)"), o => o.igr12, um, -1],
     [`${T("Reclamações por 100 mil", "Complaints per 100K")} (${mes(meta.igr.ultima_competencia)})`, o => o.igr, um, -1],
+    [T("Na prática: 1 reclamação por mês a cada… clientes", "In practice: 1 complaint per month for every… members"), o => o.igr12 > 0 ? Math.round(100000 / o.igr12) : null, int, 1],
     [T("Reclamações no IGR em 12 meses", "IGR complaints in 12 months"), o => o.rec12, int, 0],
     [T("Beneficiários", "Members"), o => o.ben, int, 0],
     [T("Disseram que foi resolvido", "Said it was resolved"), o => o.resolvido_pct, pct, 1],
@@ -681,7 +709,7 @@ async function precos() {
           return `<li class="plano">
             <div class="plano-topo"><strong class="preco">${reais(p[11][fx])}<small>/${T("mês", "month")}</small></strong><span class="etiqueta tipo-${p[4]}">${T(c.pt, c.en)}</span></div>
             <h3>${esc(p[1])}</h3>
-            <p class="plano-op">${op ? `<a href="/operadora/${p[3]}">${esc(base.operadoras[p[3]])}</a> <span class="selo ${s.cls}">${s.txt}</span>` : esc(base.operadoras[p[3]])}</p>
+            <p class="plano-op">${op ? `<a href="/operadora/${p[3]}" target="_blank" rel="noopener">${esc(base.operadoras[p[3]])}<span class="sr">${T(" (abre em nova aba)", " (opens in a new tab)")}</span></a> <span class="selo ${s.cls}">${s.txt}</span>` : esc(base.operadoras[p[3]])}</p>
             <p class="plano-info">${[esc(p[5]), acomodacaoTxt(p[7]), fatorTxt(p[8]), abrangenciaTxt(p[9])].join(", ")}.</p>
             ${listaRede(p)}
             <p class="nota">${T(...c.quem)} ${T(`Preço registrado na ANS em ${new Date(p[10] + "T12:00").toLocaleDateString(LOCALE)}.`, `Price registered with ANS on ${dataLonga(p[10] + "T12:00")}.`)} ${T("Código do plano na ANS", "ANS plan code")}: ${esc(p[2])}.${velho ? ` <span class="aviso">${T("Registro com mais de 2 anos: o preço pode ter mudado.", "Registered over 2 years ago: the price may have changed.")}</span>` : ""}</p>
