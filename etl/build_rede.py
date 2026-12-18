@@ -1,5 +1,5 @@
 """
-Planômetro: rede hospitalar dos planos na cidade de São Paulo.
+Planômetro: rede hospitalar dos planos, por município.
 
 Cruza duas bases oficiais:
   - ANS: hospitais da rede de cada plano (produtos e prestadores hospitalares);
@@ -10,10 +10,10 @@ Não usamos a latitude/longitude do CNES: em vários hospitais ela está errada
 (ex.: InCor cairia na Zona Leste). O bairro do endereço cadastrado é usado como está.
 
 O arquivo da ANS tem mais de 2 GB, então este script roda no robô mensal do
-GitHub (não a cada deploy). O resultado vai para dados/rede/<município>.json,
-que fica versionado no repositório e é copiado para o site no build.
+GitHub (não a cada deploy). O resultado (um JSON por município) é compactado e
+publicado no Release "rede-atual" do repositório; o build do site baixa de lá.
 
-Uso:  python etl/build_rede.py --precos public/data/precos/uf/SP.json [--cache .cache-rede] [--out dados/rede]
+Uso:  python etl/build_rede.py --precos public/data/precos/uf [--cache .cache-rede] [--out /tmp/rede-saida]
 """
 from __future__ import annotations
 
@@ -28,7 +28,6 @@ import zipfile
 from datetime import datetime
 
 csv.field_size_limit(10**9)
-MUNICIPIO = 355030  # São Paulo (código IBGE de 6 dígitos, como na ANS)
 FONTES_REDE = {
     "rede": "https://dadosabertos.ans.gov.br/FTP/PDA/produtos_e_prestadores_hospitalares/produtos_e_prestadores_hospitalares.zip",
     "cnes": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/CNES/cnes_estabelecimentos_csv.zip",
@@ -51,72 +50,74 @@ def baixar(url, destino):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--precos", required=True, help="arquivo de preços da UF (para saber quais planos interessam)")
+    ap.add_argument("--precos", required=True, help="pasta com os arquivos de preços por UF (precos/uf)")
     ap.add_argument("--cache", default=".cache-rede")
-    ap.add_argument("--out", default="dados/rede")
+    ap.add_argument("--out", default="/tmp/rede-saida")
     a = ap.parse_args()
     os.makedirs(a.cache, exist_ok=True)
+    os.makedirs(a.out, exist_ok=True)
 
-    planos_busca = {p[0] for p in json.load(open(a.precos, encoding="utf-8"))["planos"]}
+    # planos que estão na busca por preço (os únicos que interessam)
+    planos_busca = set()
+    for nome in os.listdir(a.precos):
+        planos_busca.update(p[0] for p in json.load(open(os.path.join(a.precos, nome), encoding="utf-8"))["planos"])
 
-    # 1. vínculos ativos plano-hospital na cidade
-    vinc = {}   # (plano, cnes) -> [parcial?, urgência?]
-    nome_ans = {}
-    z = zipfile.ZipFile(baixar(FONTES_REDE["rede"], os.path.join(a.cache, "rede.zip")))
-    membro = next(n for n in z.namelist() if n.endswith("_SP.csv"))
-    with z.open(membro) as bruto:
-        for r in csv.DictReader(io.TextIOWrapper(bruto, encoding="latin1", newline=""), delimiter=";"):
-            if r["CD_MUNICIPIO"] != str(MUNICIPIO) or r["DT_VINCULO_FIM"].strip():
-                continue
-            pid = r["ID_PLANO"].strip()
-            if pid not in planos_busca:
-                continue
-            cnes = r["CD_CNES"].strip()
-            if not cnes.isdigit():
-                continue
-            chave = (pid, int(cnes))
-            parcial = r["DE_DISPONIBILIDADE"].strip().lower() != "total"
-            urg = r["LG_URGENCIA_EMERGENCIA"].strip() == "1"
-            atual = vinc.get(chave)
-            vinc[chave] = [parcial and (atual[0] if atual else True), urg or (atual[1] if atual else False)]
-            nome_ans[int(cnes)] = r["NM_ESTABELECIMENTO_SAUDE"].strip()
-    print(f"vínculos ativos: {len(vinc)}; hospitais: {len(nome_ans)}", file=sys.stderr)
-
-    # 2. nome fantasia e bairro no CNES
+    # nome fantasia e bairro de todos os estabelecimentos do CNES
     cad = {}
     z = zipfile.ZipFile(baixar(FONTES_REDE["cnes"], os.path.join(a.cache, "cnes.zip")))
     with z.open(z.namelist()[0]) as bruto:
         for r in csv.DictReader(io.TextIOWrapper(bruto, encoding="latin1", newline=""), delimiter=";"):
             try:
-                c = int(r["CO_CNES"])
+                cad[int(r["CO_CNES"])] = (r["NO_FANTASIA"].strip(), r["NO_BAIRRO"].strip())
             except ValueError:
                 continue
-            if c in nome_ans:
-                cad[c] = {"fantasia": r["NO_FANTASIA"].strip(), "bairro": r["NO_BAIRRO"].strip()}
 
-    urgencia = {c for (_, c), v in vinc.items() if v[1]}
-    hospitais, indice = [], {}
-    for c in sorted(nome_ans, key=lambda c: (cad.get(c, {}).get("fantasia") or nome_ans[c])):
-        info = cad.get(c, {})
-        indice[c] = len(hospitais)
-        hospitais.append([c, info.get("fantasia") or nome_ans[c], info.get("bairro") or None, 1 if c in urgencia else 0])
-    print(f"hospitais sem bairro no CNES: {sum(1 for h in hospitais if not h[2])}", file=sys.stderr)
+    z = zipfile.ZipFile(baixar(FONTES_REDE["rede"], os.path.join(a.cache, "rede.zip")))
+    total_mun = total_vinc = 0
+    for membro in sorted(n for n in z.namelist() if n.lower().endswith(".csv")):
+        # vínculos ativos plano-hospital, agrupados por município (cada UF num arquivo)
+        por_mun = {}
+        nome_ans = {}
+        with z.open(membro) as bruto:
+            for r in csv.DictReader(io.TextIOWrapper(bruto, encoding="latin1", newline=""), delimiter=";"):
+                if r["DT_VINCULO_FIM"].strip():
+                    continue
+                pid = r["ID_PLANO"].strip()
+                if pid not in planos_busca:
+                    continue
+                cnes, mun = r["CD_CNES"].strip(), r["CD_MUNICIPIO"].strip()
+                if not cnes.isdigit() or not mun.isdigit():
+                    continue
+                c = int(cnes)
+                vinc = por_mun.setdefault(int(mun), {})
+                parcial = r["DE_DISPONIBILIDADE"].strip().lower() != "total"
+                urg = r["LG_URGENCIA_EMERGENCIA"].strip() == "1"
+                atual = vinc.get((pid, c))
+                vinc[(pid, c)] = (parcial and (atual[0] if atual else True), urg or (atual[1] if atual else False))
+                nome_ans[c] = r["NM_ESTABELECIMENTO_SAUDE"].strip()
 
-    planos = {}
-    for (pid, c), (parcial, _) in vinc.items():
-        i = indice[c] + 1
-        planos.setdefault(pid, []).append(-i if parcial else i)  # negativo = atendimento parcial
-    for v in planos.values():
-        v.sort(key=abs)
-
-    os.makedirs(a.out, exist_ok=True)
-    with open(os.path.join(a.out, f"{MUNICIPIO}.json"), "w", encoding="utf-8") as f:
-        json.dump({"municipio": MUNICIPIO, "gerado_em": datetime.now().isoformat(timespec="seconds"),
-                   "fontes": FONTES_REDE,
-                   "campos_hospital": ["cnes", "nome", "bairro", "urgencia"],
-                   "hospitais": hospitais, "planos": planos},
-                  f, ensure_ascii=False, separators=(",", ":"))
-    print(f"ok: {len(planos)} planos, {len(hospitais)} hospitais", file=sys.stderr)
+        for mun, vinc in por_mun.items():
+            nomes = {c: (cad.get(c, ("", ""))[0] or nome_ans[c]) for (_, c) in vinc}
+            urgencia = {c for (_, c), v in vinc.items() if v[1]}
+            hospitais, indice = [], {}
+            for c in sorted(nomes, key=lambda c: nomes[c]):
+                indice[c] = len(hospitais)
+                hospitais.append([c, nomes[c], cad.get(c, ("", ""))[1] or None, 1 if c in urgencia else 0])
+            planos = {}
+            for (pid, c), (parcial, _) in vinc.items():
+                i = indice[c] + 1
+                planos.setdefault(pid, []).append(-i if parcial else i)  # negativo = atendimento parcial
+            for v in planos.values():
+                v.sort(key=abs)
+            with open(os.path.join(a.out, f"{mun}.json"), "w", encoding="utf-8") as f:
+                json.dump({"municipio": mun, "gerado_em": datetime.now().isoformat(timespec="seconds"),
+                           "fontes": FONTES_REDE, "campos_hospital": ["cnes", "nome", "bairro", "urgencia"],
+                           "hospitais": hospitais, "planos": planos},
+                          f, ensure_ascii=False, separators=(",", ":"))
+            total_mun += 1
+            total_vinc += len(vinc)
+        print(f"{membro}: {len(por_mun)} municípios", file=sys.stderr)
+    print(f"ok: {total_mun} municípios, {total_vinc} vínculos", file=sys.stderr)
 
 
 if __name__ == "__main__":

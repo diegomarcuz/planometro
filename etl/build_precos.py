@@ -43,7 +43,19 @@ FONTES_PRECO = {
 FAIXAS = ["00 a 18 anos", "19 a 23 anos", "24 a 28 anos", "29 a 33 anos", "34 a 38 anos",
           "39 a 43 anos", "44 a 48 anos", "49 a 53 anos", "54 a 58 anos", "59 anos ou mais"]
 CONTRATACAO = {"Individual ou familiar": "I", "Coletivo por adesão": "A", "Coletivo empresarial": "E"}
+URL_REDE = "https://github.com/diegomarcuz/planometro/releases/download/rede-atual/rede.tar.gz"
 csv.field_size_limit(10**9)
+
+
+def baixar_para(url, destino):
+    import urllib.request
+    req = urllib.request.Request(url, headers={"User-Agent": "planometro/1.0"})
+    with urllib.request.urlopen(req, timeout=600) as r, open(destino, "wb") as f:
+        while True:
+            bloco = r.read(1 << 20)
+            if not bloco:
+                break
+            f.write(bloco)
 
 
 def reg6(v):
@@ -201,15 +213,24 @@ def main():
         json.dump(sorted([[c, n, u, qtd[c]] for c, (n, u) in municipios.items()], key=lambda x: (x[2], x[1])),
                   f, ensure_ascii=False, separators=(",", ":"))
 
-    # rede hospitalar (gerada pelo robô mensal, versionada em dados/rede/)
-    raiz = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "dados", "rede")
-    if os.path.isdir(raiz):
-        import shutil
-        destino = os.path.join(a.out, "precos", "rede")
+    # rede hospitalar: gerada pelo robô mensal (arquivo da ANS com mais de 2 GB) e
+    # publicada no Release "rede-atual"; aqui só baixamos e abrimos
+    destino = os.path.join(a.out, "precos", "rede")
+    try:
+        import tarfile
+        caminho = os.path.join(a.cache, "rede.tar.gz")
+        if os.path.exists(caminho):
+            os.remove(caminho)
+        baixar_para(URL_REDE, caminho)
         os.makedirs(destino, exist_ok=True)
-        for nome in os.listdir(raiz):
-            if nome.endswith(".json"):
-                shutil.copy(os.path.join(raiz, nome), os.path.join(destino, nome))
+        with tarfile.open(caminho) as t:
+            for m in t.getmembers():
+                if m.isfile() and m.name.endswith(".json") and "/" not in m.name.strip("./"):
+                    with t.extractfile(m) as src, open(os.path.join(destino, os.path.basename(m.name)), "wb") as dst:
+                        dst.write(src.read())
+        print(f"rede hospitalar: {len(os.listdir(destino))} municípios", file=sys.stderr)
+    except Exception as e:  # sem rede o site funciona, só sem o filtro de hospital
+        print(f"AVISO: rede hospitalar indisponível ({e})", file=sys.stderr)
 
     meta = {"gerado_em": datetime.now().isoformat(timespec="seconds"), "planos": len(area),
             "fora": descartes, "sem_nota_completa": incompletos, "faixas": FAIXAS,

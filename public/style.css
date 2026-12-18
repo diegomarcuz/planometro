@@ -240,3 +240,7 @@ select, .filtros input { font: 16px var(--fonte-texto); color: var(--tinta); pad
 .entenda dt { font-weight: 700; margin-top: 10px; }
 .entenda dd { margin: 2px 0 0; color: var(--tinta-2); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* perguntas frequentes */
+.pergunta { border-top: 1px solid var(--linha); padding-top: 8px; margin-top: 18px; scroll-margin-top: 16px; }
+.pergunta h2 { font-size: 21px; }

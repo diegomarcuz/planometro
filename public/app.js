@@ -179,6 +179,7 @@ async function inicio() {
       <div><strong>${um(setor.igr12)}</strong><span>${T(`reclamações por mês a cada 100 mil beneficiários, média do setor de ${mes(meta.igr.janela12[0])} a ${mes(meta.igr.janela12[1])}. Ou seja, 1 reclamação por mês a cada ${umACada(setor.igr12)} clientes`, `complaints per month per 100,000 members, industry average from ${mes(meta.igr.janela12[0])} to ${mes(meta.igr.janela12[1])}. That is, 1 complaint per month for every ${umACada(setor.igr12)} members`)}</span></div>
     </div>
     ${entendaNumeros()}
+    <p class="nota"><a href="/perguntas">${T("Perguntas frequentes: reclamações mais comuns, saúde mental, preços e mais", "FAQ: most common complaints, mental health, prices and more")}</a></p>
 
     <h2>${T("Reclamações no setor, mês a mês", "Industry complaints, month by month")}</h2>
     <p class="sub">${T("Reclamações registradas na ANS para cada 100 mil beneficiários (IGR), somando todas as operadoras.", "Complaints filed with ANS per 100,000 members (IGR), across all insurers.")}</p>
@@ -406,7 +407,7 @@ async function metodologia() {
     <ul>${Object.entries(meta.fontes).map(([, u]) => `<li><a href="${esc(u.replace("{ano}", meta.igr.ultima_competencia.slice(0, 4)))}" rel="noopener">${esc(u.split("/").slice(-2).join("/").replace("{ano}", "ANO"))}</a></li>`).join("")}</ul>
     <h2>Busca por preço</h2>
     <p>O preço é o valor comercial da mensalidade, por faixa de idade, que a operadora informa à ANS na nota técnica de registro de cada plano (NTRP). O site usa a nota técnica mais recente de cada plano, junto com o cadastro de características dos planos e a lista de municípios onde cada um é vendido, todos dos dados abertos da ANS. Entram só planos ativos, médico-hospitalares e com mensalidade fixa (preestabelecida). Ficam de fora planos de autogestão, que só aceitam funcionários ou associados de uma organização, e planos exclusivamente odontológicos. O valor não é corrigido nem estimado: é o registrado, com a data do registro. Não é uma cotação.</p>
-    <p>Na cidade de São Paulo, dá para filtrar pelos hospitais da rede. A lista de hospitais de cada plano vem da ANS (produtos e prestadores hospitalares) e o nome fantasia e o bairro de cada hospital vêm do Cadastro Nacional de Estabelecimentos de Saúde (CNES), do Ministério da Saúde. Só vínculos sem data de fim entram. O site não usa a latitude e longitude do CNES, porque em vários hospitais ela está errada.</p>
+    <p>Também dá para filtrar pelos hospitais da rede na cidade escolhida. A lista de hospitais de cada plano vem da ANS (produtos e prestadores hospitalares) e o nome fantasia e o bairro de cada hospital vêm do Cadastro Nacional de Estabelecimentos de Saúde (CNES), do Ministério da Saúde. Só vínculos sem data de fim entram. O site não usa a latitude e longitude do CNES, porque em vários hospitais ela está errada.</p>
     <h2>Atualização e histórico</h2>
     <p>Um robô baixa os arquivos da ANS nos dias 12 e 20 de cada mês, refaz e confere todas as contas e, quando há mês novo, reconstrói o site. Se alguma conferência falhar, o site continua com a versão anterior.</p>
     <p>Cada carga é gravada num banco de dados que não apaga nada: se a ANS alterar um número antigo, a versão anterior continua guardada, com a data em que mudou. Os arquivos originais da ANS também ficam arquivados no repositório do projeto, com a impressão digital (SHA-256) de cada um. Assim dá para provar o que o site mostrava e de onde veio, mesmo se a ANS mudar ou apagar os dados depois.</p>
@@ -437,7 +438,7 @@ async function metodologia() {
     <ul>${Object.entries(meta.fontes).map(([, u]) => `<li><a href="${esc(u.replace("{ano}", meta.igr.ultima_competencia.slice(0, 4)))}" rel="noopener">${esc(u.split("/").slice(-2).join("/").replace("{ano}", "YEAR"))}</a></li>`).join("")}</ul>
     <h2>Price search</h2>
     <p>The price is the monthly commercial value, by age band, that the insurer reports to ANS in each plan's registration technical note (NTRP). The site uses each plan's most recent technical note, together with the ANS plan characteristics registry and the list of cities where each plan is sold, all from ANS open data. Only active, medical, fixed-premium (pre-set) plans are included. Self-managed plans, which only accept employees or members of an organization, and dental-only plans are left out. The value is neither adjusted nor estimated: it is the registered value, with its registration date. It is not a quote.</p>
-    <p>In the city of São Paulo you can filter by network hospitals. Each plan's hospital list comes from ANS (plan products and hospital providers), and each hospital's trade name and neighborhood come from the Ministry of Health's National Registry of Health Facilities (CNES). Only links with no end date are included. The site does not use CNES latitude and longitude, because it is wrong for several hospitals.</p>
+    <p>You can also filter by network hospitals in the chosen city. Each plan's hospital list comes from ANS (plan products and hospital providers), and each hospital's trade name and neighborhood come from the Ministry of Health's National Registry of Health Facilities (CNES). Only links with no end date are included. The site does not use CNES latitude and longitude, because it is wrong for several hospitals.</p>
     <h2>Updates and history</h2>
     <p>A bot downloads the ANS files on the 12th and 20th of every month, redoes and checks every calculation and, when there is a new month, rebuilds the site. If any check fails, the site keeps the previous version.</p>
     <p>Every load is saved to a database that never deletes anything: if ANS changes an old number, the previous version stays stored, with the date it changed. The original ANS files are also archived in the project repository, with each one's fingerprint (SHA-256). That way we can prove what the site showed and where it came from, even if ANS changes or deletes the data later.</p>
@@ -549,6 +550,50 @@ async function reportar() {
 }
 
 
+
+// ---------------------------------------------------------------- perguntas frequentes
+async function perguntas() {
+  const [setor, meta] = await Promise.all([dados("setor.json"), dados("meta.json")]);
+  const top = (setor.assuntos || []).slice(0, 5);
+  const periodo = T(`de ${mes(meta.nip.janela12[0])} a ${mes(meta.nip.janela12[1])}`, `from ${mes(meta.nip.janela12[0])} to ${mes(meta.nip.janela12[1])}`);
+  const itens = [
+    {
+      id: "reclamacoes-mais-comuns",
+      q: T("Quais são as reclamações mais comuns contra os planos de saúde?", "What are the most common complaints against health plans?"),
+      a: `<p>${T(`Foram ${int(setor.assuntos_total)} reclamações na ANS ${periodo} contra as operadoras de planos médicos. Os motivos que mais aparecem:`, `There were ${int(setor.assuntos_total)} complaints to ANS ${periodo} against medical health insurers. The most common reasons:`)}</p>
+        <ol>${top.map(x => `<li><strong>${esc(x.a.split(" › ").pop())}</strong>: ${um(x.n / setor.assuntos_total * 100)}%</li>`).join("")}</ol>
+        <p>${T("Em resumo: a maioria das reclamações é sobre conseguir ser atendido, seja por regra do plano, por algo que o plano diz não cobrir, por falta de médico ou hospital credenciado, por demora ou por reembolso. Cada operadora tem a sua lista na página dela.", "In short: most complaints are about getting care, whether because of plan rules, something the plan says it doesn't cover, a lack of network doctors or hospitals, delays or reimbursement. Each insurer has its own list on its page.")}</p>`,
+    },
+    {
+      id: "saude-mental",
+      q: T("Dá para saber quantas reclamações envolvem saúde mental ou psicólogo?", "Can we tell how many complaints involve mental health or psychologists?"),
+      a: `<p>${T("Não, com os dados oficiais de hoje. A ANS classifica cada reclamação pelo tipo de problema (cobertura, rede, prazo, reembolso, reajuste…), e não pela especialidade ou pelo tratamento. Então uma consulta com psicólogo negada entra, por exemplo, em \"Rol de Procedimentos e Cobertura Contratual\" ou em \"Prazos Máximos para Atendimento\", junto com todos os outros casos.", "Not with today's official data. ANS classifies each complaint by type of problem (coverage, network, waiting time, reimbursement, price increase…), not by specialty or treatment. So a denied psychologist appointment goes into, for example, \"Procedure list and coverage\" or \"Maximum waiting times\", together with every other case.")}</p>
+        <p>${T("Por isso o Planômetro não mostra um número para saúde mental: seria um palpite, e o site só publica dado oficial. Se a ANS passar a publicar esse detalhe, ele entra aqui.", "That's why Planômetro shows no number for mental health: it would be a guess, and the site only publishes official data. If ANS starts publishing that detail, it will be added here.")}</p>`,
+    },
+    {
+      id: "por-100-mil",
+      q: T("O que quer dizer \"reclamações por 100 mil beneficiários\"?", "What does \"complaints per 100,000 members\" mean?"),
+      a: `<p>${T(`É uma forma de comparar operadoras de tamanhos diferentes. A média do setor é ${um(setor.igr12)} por 100 mil, o mesmo que 1 reclamação por mês a cada ${umACada(setor.igr12)} clientes. Quanto menor a taxa (ou maior esse número de clientes), melhor.`, `It's a way to compare insurers of different sizes. The industry average is ${um(setor.igr12)} per 100,000, the same as 1 complaint per month for every ${umACada(setor.igr12)} members. The lower the rate (or the bigger that number of members), the better.`)}</p>`,
+    },
+    {
+      id: "preco",
+      q: T("O preço da busca é o que eu vou pagar?", "Is the price in the search what I will pay?"),
+      a: `<p>${T("Não necessariamente. É o valor que a operadora registrou na ANS para cada faixa de idade. O preço de hoje pode ser diferente por reajuste, promoção ou negociação. Use para comparar e confirme sempre com a operadora ou um corretor.", "Not necessarily. It's the value the insurer registered with ANS for each age band. Today's price may differ because of increases, promotions or negotiation. Use it to compare and always confirm with the insurer or a broker.")}</p>`,
+    },
+    {
+      id: "minha-operadora",
+      q: T("Por que minha operadora não aparece?", "Why doesn't my insurer show up?"),
+      a: `<p>${T("O site mostra as operadoras de planos médicos que têm beneficiários no último índice de reclamações da ANS. Planos só odontológicos ainda ficam de fora. Se a sua devia estar aqui, ", "The site shows medical insurers with members in the latest ANS complaints index. Dental-only plans are not included yet. If yours should be here, ")}<a href="/reportar">${T("avise pelo formulário", "let us know through the form")}</a>.</p>`,
+    },
+  ];
+  main.innerHTML = `<article class="texto">
+    <section class="hero"><h1>${T("Perguntas frequentes", "Frequently asked questions")}</h1><p>${T("Respostas curtas, com os mesmos dados oficiais do resto do site.", "Short answers, with the same official data as the rest of the site.")}</p></section>
+    ${itens.map(i => `<section class="pergunta" id="${i.id}"><h2>${i.q}</h2>${i.a}</section>`).join("")}
+    <p class="nota">${T("Tem outra dúvida? ", "Have another question? ")}<a href="/reportar">${T("Mande pelo formulário", "Send it through the form")}</a>.</p>
+  </article>`;
+  if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+}
+
 // ---------------------------------------------------------------- busca por preço
 const CONTRAT = {
   I: { pt: "Individual ou familiar", en: "Individual or family", quem: ["Qualquer pessoa pode contratar.", "Anyone can buy it."] },
@@ -614,7 +659,7 @@ async function precos() {
 
   ["cob", "quarto", "copart"].forEach(k => { const v = q.get(k); if (v != null && $(`#p-${k}`).querySelector(`option[value="${CSS.escape(v)}"]`)) $(`#p-${k}`).value = v; });
 
-  // rede hospitalar (por enquanto só a cidade de São Paulo)
+  // rede hospitalar da cidade (só existe arquivo para cidades com hospital na rede de algum plano)
   let rede = null, escolhaRede = q.get("hosp") ? { tipo: "h", valor: +q.get("hosp") } : q.get("bairro") ? { tipo: "b", valor: q.get("bairro") } : null;
   const nomeEscolha = () => !escolhaRede || !rede ? "" : escolhaRede.tipo === "h" ? (rede.hospitais.find(h => h[0] === escolhaRede.valor) || [, ""])[1] : escolhaRede.valor;
   const prepararRede = async () => {
@@ -770,13 +815,14 @@ async function rota() {
     else if (p === "sobre") await sobre();
     else if (p === "como-reclamar") await comoReclamar();
     else if (p === "precos") await precos();
+    else if (p === "perguntas") await perguntas();
     else if (p === "reportar") await reportar();
     else await inicio();
   } catch (e) {
     console.error(e);
     main.innerHTML = `<p class="vazio">${T("Não deu para carregar os dados agora. Recarregue a página em alguns segundos.", "Couldn't load the data right now. Reload the page in a few seconds.")}</p>`;
   }
-  if (p) { window.scrollTo(0, 0); main.focus({ preventScroll: true }); }
+  if (p && !location.hash) { window.scrollTo(0, 0); main.focus({ preventScroll: true }); }
 }
 function rodape() {
   dados("meta.json").then(m => { $("#atualizacao").textContent = T(`Dados da ANS até ${mes(m.igr.ultima_competencia)}. Site gerado em ${dataLonga(m.gerado_em)}.`, `ANS data through ${mes(m.igr.ultima_competencia)}. Site built on ${dataLonga(m.gerado_em)}.`); }).catch(() => {});

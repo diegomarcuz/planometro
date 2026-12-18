@@ -40,6 +40,10 @@
     {
       "source": "/precos",
       "destination": "/index.html"
+    },
+    {
+      "source": "/perguntas",
+      "destination": "/index.html"
     }
   ],
   "headers": [

@@ -227,7 +227,7 @@ def main():
         f"Reclamações, nota da ANS e reajuste das {meta['total_operadoras']} operadoras de planos médicos do Brasil. Só dado oficial e público.",
         f"{site}/", f"{site}/og/inicio.png?v={meta['igr']['ultima_competencia']}")))
 
-    urls = [f"{site}/", f"{site}/metodologia", f"{site}/sobre", f"{site}/como-reclamar", f"{site}/comparar", f"{site}/precos"]
+    urls = [f"{site}/", f"{site}/metodologia", f"{site}/sobre", f"{site}/como-reclamar", f"{site}/comparar", f"{site}/precos", f"{site}/perguntas"]
     for op in ops:
         r = op["r"]
         _, rotulo = situacao(op["igr12"], media)

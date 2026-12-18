@@ -3,8 +3,8 @@ name: Atualizar dados da ANS
 # A ANS publica o IGR do mês por volta do dia 10.
 # Este robô roda nos dias 12 e 20: baixa tudo, confere as contas e,
 # se houver mês novo, arquiva os CSVs originais num Release. Também gera a
-# rede hospitalar de São Paulo (dados/rede/). Havendo novidade, faz um commit,
-# que dispara o deploy na Vercel (o build grava no banco).
+# rede hospitalar por município (Release rede-atual). Havendo novidade, faz um
+# commit vazio, que dispara o deploy na Vercel (o build grava no banco).
 on:
   schedule:
     - cron: "47 13 12,20 * *"   # 10h47 em Brasília
@@ -26,10 +26,10 @@ jobs:
           mkdir -p /tmp/public && cp public/*.html /tmp/public/
           python etl/build_data.py --out /tmp/public/data --cache /tmp/ans
           python etl/build_precos.py --out /tmp/public/data --cache /tmp/ans
-      - name: Rede hospitalar da cidade de São Paulo (arquivo da ANS com mais de 2 GB)
+      - name: Rede hospitalar por município (arquivo da ANS com mais de 2 GB)
         run: |
-          python etl/build_rede.py --precos /tmp/public/data/precos/uf/SP.json --cache /tmp/rede --out dados/rede
-          mkdir -p /tmp/public/data/precos/rede && cp dados/rede/*.json /tmp/public/data/precos/rede/
+          python etl/build_rede.py --precos /tmp/public/data/precos/uf --cache /tmp/rede --out /tmp/rede-saida
+          mkdir -p /tmp/public/data/precos/rede && cp /tmp/rede-saida/*.json /tmp/public/data/precos/rede/
       - name: Conferir contas e dados pessoais
         run: python etl/checar.py --public /tmp/public
       - name: Arquivar os CSVs originais da ANS (Release do GitHub)
@@ -48,11 +48,33 @@ jobs:
             --title "Dados da ANS: $MES" \
             --notes "Cópia dos arquivos originais baixados do portal de dados abertos da ANS (https://dadosabertos.ans.gov.br/FTP/PDA/), compactados com gzip. SHA256SUMS.txt traz a impressão digital de cada CSV original."
           echo "mes=$MES" >> "$GITHUB_OUTPUT"
+      - name: Publicar a rede hospitalar (Release rede-atual)
+        id: rede
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd /tmp/rede-saida
+          # o hash só do conteúdo (sem a data de geração) diz se a rede mudou
+          NOVO=$(python -c "
+          import glob, hashlib, json
+          h = hashlib.sha256()
+          for f in sorted(glob.glob('*.json')):
+              d = json.load(open(f)); d.pop('gerado_em', None)
+              h.update(f.encode()); h.update(json.dumps(d, sort_keys=True).encode())
+          print(h.hexdigest())")
+          gh release view rede-atual --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create rede-atual --repo "$GITHUB_REPOSITORY" --title "Rede hospitalar (atual)" \
+              --notes "Rede hospitalar dos planos por município, gerada a partir dos dados abertos da ANS e do CNES. Atualizada pelo robô mensal."
+          ANTIGO=$(gh release download rede-atual --repo "$GITHUB_REPOSITORY" -p rede.sha256 -O - 2>/dev/null || true)
+          if [ "$NOVO" = "$ANTIGO" ]; then echo "rede sem mudança"; exit 0; fi
+          tar -czf /tmp/rede.tar.gz *.json
+          echo "$NOVO" > /tmp/rede.sha256
+          gh release upload rede-atual /tmp/rede.tar.gz /tmp/rede.sha256 --repo "$GITHUB_REPOSITORY" --clobber
+          echo "mudou=1" >> "$GITHUB_OUTPUT"
       - name: Commit (dispara o deploy na Vercel)
+        if: steps.arquivo.outputs.mes != '' || steps.rede.outputs.mudou == '1'
         run: |
           git config user.name "planometro-robo"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add dados/rede
-          if git diff --cached --quiet && [ -z "${{ steps.arquivo.outputs.mes }}" ]; then echo "nada novo"; exit 0; fi
           git commit --allow-empty -m "Dados da ANS: ${{ steps.arquivo.outputs.mes || 'rede hospitalar atualizada' }}"
           git push
